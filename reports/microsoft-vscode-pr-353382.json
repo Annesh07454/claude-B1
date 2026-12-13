@@ -1,0 +1,478 @@
+{
+  "pullRequest": {
+    "owner": "microsoft",
+    "repo": "vscode",
+    "number": 353382
+  },
+  "fileReviews": [
+    {
+      "file": "src/vs/sessions/contrib/remoteSessions/browser/remoteSessionMessageRouter.ts",
+      "codeQuality": {
+        "file": "src/vs/sessions/contrib/remoteSessions/browser/remoteSessionMessageRouter.ts",
+        "issues": [
+          {
+            "line": 170,
+            "severity": "low",
+            "category": "bug-risk",
+            "description": "In queueSend, checkConnected(approval.destination, target) runs after resolve() and before an await on sends.queue(...). doSend() re-runs checkConnected for source and target at several points (initial check, connection change listener, after backgroundChats.acquire, and before dispatch), so a connection swap in the gap is caught. The code-quality agent saw only diff excerpts and rated this as an unverified TOCTOU concern; the full source shows it is mitigated.",
+            "suggestion": "No code change required. Consider a comment in queueSend noting that doSend re-validates the approved destination before dispatch."
+          },
+          {
+            "line": 241,
+            "severity": "low",
+            "category": "maintainability",
+            "description": "checkConnected(chat, current = this.resolveChat(chat.chat)) mixes an optional pre-resolved value with a resolver default, so passing undefined silently triggers a lookup.",
+            "suggestion": "Split into a pure comparison helper that takes both resolved values, and resolve current explicitly at call sites."
+          },
+          {
+            "line": 105,
+            "severity": "low",
+            "category": "best-practice",
+            "description": "productUrlProtocol is an optional string threaded through prepareTarget, resolve and resolveRemoteSessionReference. Omitting it silently disables the copied-link path.",
+            "suggestion": "Make the parameter required on the internal chain, or add a test that omitting it is an explicitly rejected case."
+          }
+        ],
+        "overallScore": 74,
+        "summary": "Approved destination is re-validated before queueing, and doSend re-checks connections before dispatch. Main concerns are readability of optional parameters and default-argument overloading in checkConnected. No critical or high code-quality defects found."
+      },
+      "testCoverage": {
+        "file": "src/vs/sessions/contrib/remoteSessions/browser/remoteSessionMessageRouter.ts",
+        "hasTests": true,
+        "testFiles": [
+          "src/vs/sessions/contrib/remoteSessions/test/browser/remoteSessionMessageRouter.test.ts"
+        ],
+        "untestedPaths": [
+          {
+            "type": "function",
+            "location": "prepareTarget called with productUrlProtocol undefined and a product-protocol link",
+            "priority": "medium",
+            "reasoning": "No test named for prepareTarget with an undefined protocol; the contract for that case is not established.",
+            "suggestedTest": "Call prepareTarget with a vscode-insiders link and productUrlProtocol undefined and assert no copied-link destination is returned."
+          },
+          {
+            "type": "function",
+            "location": "resolve() forwarding productUrlProtocol to resolveRemoteSessionReference",
+            "priority": "low",
+            "reasoning": "Pass-through is not directly asserted.",
+            "suggestedTest": "Spy on resolveRemoteSessionReference and assert it receives productUrlProtocol unchanged."
+          },
+          {
+            "type": "edge-case",
+            "location": "checkConnected default parameter when current is omitted",
+            "priority": "low",
+            "reasoning": "Default-argument path is not named in any test.",
+            "suggestedTest": "Call checkConnected with no current argument and assert it resolves via resolveChat."
+          }
+        ],
+        "coverageEstimate": 62,
+        "summary": "Approved-destination success is covered by 'tool sends to the approved chat from a copied link...' and connection replacement by 'tool rejects a copied link if its approved connection is replaced'. Remaining gaps are the undefined-protocol path and small pass-through or default-argument behaviours."
+      },
+      "refactorings": {
+        "file": "src/vs/sessions/contrib/remoteSessions/browser/remoteSessionMessageRouter.ts",
+        "suggestions": [
+          {
+            "type": "simplify",
+            "location": "send, sendRequest and queueSend parameter lists",
+            "impact": "medium",
+            "description": "send, sendRequest and queueSend repeat a positional parameter list (source, options, requestId, token, approval). Bundling these into one request object makes call sites self-describing and eases future additions.",
+            "before": "send(source, options, requestId, token, approval?)",
+            "after": "send(request: IRemoteSendRequest) where IRemoteSendRequest has source, options, requestId, token and approval?",
+            "benefits": "Clearer call sites and fewer argument-order mistakes; approval remains an explicit named field, so the approval binding is preserved."
+          },
+          {
+            "type": "rename",
+            "location": "queueSend target selection",
+            "impact": "low",
+            "description": "approval?.chat ?? options.session is opaque about precedence. Naming the value states that the approved chat wins over the session option.",
+            "before": "const { source, target } = await this.resolve(sourceResource, approval?.chat ?? options.session, token);",
+            "after": "const referenceToResolve = approval?.chat ?? options.session;\nconst { source, target } = await this.resolve(sourceResource, referenceToResolve, token);",
+            "benefits": "Makes the security-relevant precedence explicit; behaviour is unchanged."
+          },
+          {
+            "type": "rename",
+            "location": "checkConnected parameter",
+            "impact": "low",
+            "description": "The parameter current is vague; in the approval path it is the previously resolved target.",
+            "before": "checkConnected(chat, current = this.resolveChat(chat.chat))",
+            "after": "checkConnected(chat, resolvedCurrent = this.resolveChat(chat.chat))",
+            "benefits": "Clearer intent while keeping the default for existing callers."
+          },
+          {
+            "type": "pattern-improvement",
+            "location": "prepareTarget, resolve and resolveRemoteSessionReference (productUrlProtocol threading)",
+            "impact": "low",
+            "description": "productUrlProtocol is passed through three layers on every call. If it is constant for the router lifetime it could be injected once; if it varies per request, it should stay a parameter. The diff does not show which applies.",
+            "before": "prepareTarget(source, target, token, productUrlProtocol?) -> resolve(..., productUrlProtocol?) -> resolveRemoteSessionReference(..., productUrlProtocol?)",
+            "after": "Inject once via constructor or context only if the value is constant.",
+            "benefits": "Fewer parameters on the hot path. Do not apply if the value differs per call."
+          }
+        ],
+        "summary": "Router changes are sound. Main cleanup is replacing positional parameters with a request object. Naming changes are low-risk. Preserve the resolve-then-checkConnected order in queueSend."
+      }
+    },
+    {
+      "file": "src/vs/sessions/contrib/remoteSessions/browser/remoteSessionSource.ts",
+      "codeQuality": {
+        "file": "src/vs/sessions/contrib/remoteSessions/browser/remoteSessionSource.ts",
+        "issues": [
+          {
+            "line": 69,
+            "severity": "low",
+            "category": "maintainability",
+            "description": "resolveRemoteSessionReference reassigns its input-derived 'resource' variable to the copied link and later reads it for several meanings, making the flow hard to audit.",
+            "suggestion": "Introduce a separate const for the effective resource after the copied-link rewrite."
+          },
+          {
+            "line": 102,
+            "severity": "low",
+            "category": "bug-risk",
+            "description": "The final resource is rebuilt with qualified.with({ fragment: chatId ?? '' }), discarding the copied link's original fragment. This is intended if chatId is the only fragment-bearing field, but the coupling is implicit.",
+            "suggestion": "Add a comment stating that chatId is the sole source of the fragment for copied links, and cover it with a test."
+          },
+          {
+            "line": 85,
+            "severity": "info",
+            "category": "best-practice",
+            "description": "The copied-link ambiguity loop does not break early: it counts a second match and throws, and a zero-match case falls through to the unqualified-reference error. The code-quality agent flagged this as unverified; the full source confirms the intended behaviour.",
+            "suggestion": "Keep as is. Optionally add a test with two connections advertising the same session and one with no match."
+          }
+        ],
+        "overallScore": 72,
+        "summary": "Authority matching is fail-closed: a mismatched authority on an advertised backend session throws, and the copied-link ambiguity check rejects multiple matches. Issues are readability of the reassigned parameter and an implicit fragment contract."
+      },
+      "testCoverage": {
+        "file": "src/vs/sessions/contrib/remoteSessions/browser/remoteSessionSource.ts",
+        "hasTests": true,
+        "testFiles": [
+          "src/vs/sessions/contrib/remoteSessions/test/browser/remoteSessionMessageRouter.test.ts"
+        ],
+        "untestedPaths": [
+          {
+            "type": "branch",
+            "location": "copiedLink with frontendIdentity.backendSessionIsAdvertised and no connectionAuthority",
+            "priority": "critical",
+            "reasoning": "The omitted-authority accept path on an advertised session is not clearly named in any test; the mismatched-authority path is covered by 'tool accepts a copied frontend link and rejects a mismatched authority'.",
+            "suggestedTest": "Use a copied link without connectionAuthority for an advertised session and assert the frontend session is resolved without error."
+          },
+          {
+            "type": "branch",
+            "location": "copiedLink with connectionAuthority and a session not advertised by the frontend (findSessionResource path)",
+            "priority": "high",
+            "reasoning": "No test covers resolving a copied link through findSessionResource for an explicit authority.",
+            "suggestedTest": "Provide a copied link with connectionAuthority for a non-advertised session and assert the resolved resource targets that authority."
+          },
+          {
+            "type": "branch",
+            "location": "findSessionResource returning undefined for an explicit authority",
+            "priority": "high",
+            "reasoning": "Unresolved-authority failure has no named test.",
+            "suggestedTest": "Stub findSessionResource to return undefined and assert the unqualifiedReference error is thrown."
+          },
+          {
+            "type": "edge-case",
+            "location": "copiedLink with duplicate connectionAuthority query parameters",
+            "priority": "high",
+            "reasoning": "Duplicate-parameter rejection is a security-relevant validation boundary with no named test.",
+            "suggestedTest": "Parse a copied link with connectionAuthority=A&connectionAuthority=B and assert rejection with the invalidLink error."
+          },
+          {
+            "type": "edge-case",
+            "location": "copiedLink with duplicate session query parameters",
+            "priority": "high",
+            "reasoning": "Same reasoning as the duplicate connectionAuthority case; an independent branch.",
+            "suggestedTest": "Parse a copied link with session=S1&session=S2 and assert rejection with the invalidLink error."
+          },
+          {
+            "type": "branch",
+            "location": "copiedLink with no authority and zero matching connections",
+            "priority": "high",
+            "reasoning": "Zero-match path returning unqualifiedReference is not covered; the ambiguous-link test covers only the multi-match case.",
+            "suggestedTest": "With no connection advertising the session, assert a copied link without authority fails with unqualifiedReference."
+          },
+          {
+            "type": "edge-case",
+            "location": "malformed copied link (bad scheme or missing session)",
+            "priority": "high",
+            "reasoning": "Malformed product-protocol input has no named test.",
+            "suggestedTest": "Pass malformed copied links and assert a clean rejection without unhandled exceptions."
+          },
+          {
+            "type": "edge-case",
+            "location": "copied link resolved with productUrlProtocol undefined",
+            "priority": "medium",
+            "reasoning": "The behaviour when the protocol is not supplied is not named in any test.",
+            "suggestedTest": "Call resolveRemoteSessionReference with a copied link and undefined protocol and assert an explicit rejection."
+          }
+        ],
+        "coverageEstimate": 45,
+        "summary": "There is no dedicated test file for this source; coverage is indirect via the router/tool test file. Copied-link tests exercise the advertised-mismatch, ambiguous and single-match paths. Uncovered and security-relevant: findSessionResource resolution, duplicate query-parameter rejection, zero-match resolution, and malformed input."
+      },
+      "refactorings": {
+        "file": "src/vs/sessions/contrib/remoteSessions/browser/remoteSessionSource.ts",
+        "suggestions": [
+          {
+            "type": "extract-function",
+            "location": "resolveRemoteSessionReference copiedLink branch and ambiguity loop",
+            "impact": "high",
+            "description": "The function mixes URI parsing, copied-link parsing, authority resolution and default-chat resolution in one long if/else chain. Moving copied-link qualification and the ambiguity check into a named helper separates concerns and makes the rules reviewable.",
+            "before": "export function resolveRemoteSessionReference(reference, connectionsService, productUrlProtocol?) { /* if/else chain with inline ambiguity loop */ }",
+            "after": "export function resolveRemoteSessionReference(reference, connectionsService, productUrlProtocol?) {\n  const copied = tryResolveCopiedLink(reference, connectionsService, productUrlProtocol);\n  if (copied) { return copied; }\n  /* remaining branches unchanged in order */\n}",
+            "benefits": "Each helper is testable alone. Early returns replace nested else chains. Branch order must be preserved because an earlier match changes which authority is used."
+          },
+          {
+            "type": "extract-function",
+            "location": "resolveRemoteSessionReference compound validation condition",
+            "impact": "medium",
+            "description": "The compound condition should become a named predicate such as isExactAuthorityMatch. The name records intent for a security-sensitive rule. The predicate must keep exact comparison and must not become prefix or substring matching.",
+            "before": "if (a && b && !c && d.authority === e.authority && ...) { ... }",
+            "after": "if (isExactAuthorityMatch(candidate, expected)) { ... }",
+            "benefits": "Reviewers can verify the exact-match rule in one place. Behaviour is unchanged if the body is moved verbatim."
+          },
+          {
+            "type": "simplify",
+            "location": "copiedLink ambiguity loop over connectionsService.connections",
+            "impact": "low",
+            "description": "The loop could become a collect-then-count expression, but it currently stops at the second match. A full collect is only equivalent if findSessionResource is pure and cheap. Keep the early exit unless both are confirmed.",
+            "before": "for (const connection of connectionsService.connections) { /* findSessionResource per connection, track matches */ }",
+            "after": "const matches = [...connectionsService.connections].map(c => connectionsService.findSessionResource(session, c.authority)).filter(Boolean);\nif (matches.length > 1) { /* ambiguous */ }",
+            "benefits": "Shorter code. Conditional: changes evaluation behaviour if findSessionResource has side effects."
+          }
+        ],
+        "summary": "Highest refactoring value is extracting the copied-link path (extract-function) and naming the exact-authority predicate. Preserve branch order and exact-match semantics. Apply the loop simplification only after confirming purity."
+      }
+    },
+    {
+      "file": "src/vs/sessions/contrib/remoteSessions/browser/sendRemoteMessageTool.ts",
+      "codeQuality": {
+        "file": "src/vs/sessions/contrib/remoteSessions/browser/sendRemoteMessageTool.ts",
+        "issues": [
+          {
+            "line": 101,
+            "severity": "medium",
+            "category": "security",
+            "description": "copiedLinkApprovals entries are removed only on denial, on dispose, or by LRU eviction. invoke() reads the approval but never deletes it after a successful send, so it remains reusable for the same toolCallId. Mitigation: the router's send() dedupes by requestId for one hour and returns the prior result without re-dispatch, limiting replay impact.",
+            "suggestion": "Take-and-delete the approval in invoke() before calling router.send(), so each approval is single-use, and add a test that a second invoke with the same callId is rejected."
+          },
+          {
+            "line": 74,
+            "severity": "medium",
+            "category": "bug-risk",
+            "description": "prepareToolInvocation sets copiedLinkApprovals for context.toolCallId without checking for an existing entry, so a repeated toolCallId overwrites an earlier approval whose confirmation may still be pending.",
+            "suggestion": "Refuse to overwrite an existing entry for the same toolCallId, or key approvals by a per-invocation nonce."
+          },
+          {
+            "line": 91,
+            "severity": "low",
+            "category": "bug-risk",
+            "description": "isProductLink calls URI.parse(reference) without a guard. Whether this can throw for malformed input is unverified; VS Code's URI parsing is generally lenient.",
+            "suggestion": "Confirm URI.parse behaviour for malformed input, or wrap isProductLink in try/catch returning false, with a comment explaining the choice."
+          },
+          {
+            "line": 72,
+            "severity": "low",
+            "category": "performance",
+            "description": "Each cache entry retains the full options object including the message body, for up to 100 entries.",
+            "suggestion": "Delete the entry on consumption (see line 101 issue), which also releases the message content earlier."
+          }
+        ],
+        "overallScore": 66,
+        "summary": "Binding each approval to source, session and message in invoke() is a strong fail-closed check, and missing approvals throw. Main concerns are approval lifetime after use and overwrite on repeated toolCallId, both medium severity with partial mitigation from the router's request dedup. No critical defects."
+      },
+      "testCoverage": {
+        "file": "src/vs/sessions/contrib/remoteSessions/browser/sendRemoteMessageTool.ts",
+        "hasTests": true,
+        "testFiles": [
+          "src/vs/sessions/contrib/remoteSessions/test/browser/remoteSessionMessageRouter.test.ts"
+        ],
+        "untestedPaths": [
+          {
+            "type": "branch",
+            "location": "invoke: cached approval message differs from invoked message -> unpreparedLink",
+            "priority": "critical",
+            "reasoning": "Message binding is the main guard that the approved text is the text sent; no test covers a changed message after approval.",
+            "suggestedTest": "Prepare a copied link with message M1, invoke with M2 and the same toolCallId, and assert rejection with no dispatch."
+          },
+          {
+            "type": "branch",
+            "location": "invoke: cached approval session differs from invoked session -> unpreparedLink",
+            "priority": "critical",
+            "reasoning": "Session binding has no named test.",
+            "suggestedTest": "Prepare for session S1, invoke for S2 with the same toolCallId, and assert rejection with no dispatch."
+          },
+          {
+            "type": "branch",
+            "location": "invoke: no cached approval for a product-protocol link -> unpreparedLink",
+            "priority": "critical",
+            "reasoning": "Invoking a copied link without a prior prepare is the core bypass to block; no test names this case.",
+            "suggestedTest": "Invoke a product-protocol link with a never-prepared toolCallId and assert rejection with no dispatch."
+          },
+          {
+            "type": "branch",
+            "location": "invoke: source chat key differs from cached source -> unpreparedLink",
+            "priority": "high",
+            "reasoning": "Source binding is a separate guard without a named test.",
+            "suggestedTest": "Prepare from source A, invoke from source B with the same toolCallId, and assert rejection."
+          },
+          {
+            "type": "function",
+            "location": "handleConfirmationDenied deletes the cached approval",
+            "priority": "high",
+            "reasoning": "Denial cleanup has no test; a stale approval after denial would be an authorization gap.",
+            "suggestedTest": "Prepare a copied link, call handleConfirmationDenied with the same callId, then invoke and assert unpreparedLink rejection."
+          },
+          {
+            "type": "function",
+            "location": "dispose clears the approval cache",
+            "priority": "medium",
+            "reasoning": "Not named in any test.",
+            "suggestedTest": "Prepare a copied link, dispose the tool, then invoke and assert rejection."
+          },
+          {
+            "type": "branch",
+            "location": "toolSpecificData sessionCreated present only for approved copied links",
+            "priority": "medium",
+            "reasoning": "Absence for non-copied sends is not asserted by name, though a copied-link test asserts presence.",
+            "suggestedTest": "Assert toolSpecificData is absent for a non-copied send and present for a copied send."
+          }
+        ],
+        "coverageEstimate": 48,
+        "summary": "Four copied-link tests exercise approved send, frontend-link authority mismatch, connection replacement and ambiguous rejection. Approval binding to message, session and source, the no-cache rejection, and denial and dispose cleanup have no named test, leaving the central approval guarantees unverified by name."
+      },
+      "refactorings": {
+        "file": "src/vs/sessions/contrib/remoteSessions/browser/sendRemoteMessageTool.ts",
+        "suggestions": [
+          {
+            "type": "modernize",
+            "location": "copiedLinkApprovals declaration",
+            "impact": "low",
+            "description": "The inline LRUCache value type should be a named alias documenting what a cached approval contains.",
+            "before": "new LRUCache<string, { source: string; options: ISendRemoteMessageOptions; target: IRemoteMessageApproval }>(100)",
+            "after": "type ApprovedRemoteSend = { source: string; options: ISendRemoteMessageOptions; target: IRemoteMessageApproval };\nnew LRUCache<string, ApprovedRemoteSend>(100)",
+            "benefits": "Easier to read and reuse across prepareToolInvocation, invoke and handleConfirmationDenied."
+          },
+          {
+            "type": "pattern-improvement",
+            "location": "invoke, handleConfirmationDenied and dispose approval handling",
+            "impact": "medium",
+            "description": "Consumption should be get-then-delete in one step so each approval is single-use, centralised in one helper to avoid leftover entries.",
+            "before": "separate get in invoke and separate delete calls in denial and disposal paths",
+            "after": "private takeApproval(toolCallId: string): ApprovedRemoteSend | undefined {\n  const entry = this.copiedLinkApprovals.get(toolCallId);\n  this.copiedLinkApprovals.delete(toolCallId);\n  return entry;\n}",
+            "benefits": "Single-use enforcement in one place. The approval binding stays tied to the stored options and target."
+          },
+          {
+            "type": "extract-function",
+            "location": "isProductLink calls in prepareToolInvocation and invoke",
+            "impact": "medium",
+            "description": "The same product-link check runs in two places. Extract a single definition, but keep the re-validation in invoke against stored options: do not reuse a boolean from prepare without checking the approval.",
+            "before": "if (isProductLink(options.session)) { ... } // in both prepareToolInvocation and invoke",
+            "after": "Single isProductLink definition shared by both call sites; invoke still validates the stored approval against options.",
+            "benefits": "One definition of the rule so the two checks cannot drift apart; preserves defence-in-depth."
+          },
+          {
+            "type": "simplify",
+            "location": "toolSpecificData conditional spread in invoke result",
+            "impact": "low",
+            "description": "A conditional spread inline in the result object is harder to read than computing the value first.",
+            "before": "{ content, ...(approval ? { toolSpecificData: {...} } : {}), toolResultMessage }",
+            "after": "const toolSpecificData = approval ? { kind: 'sessionCreated', openLink: result.openLink, label: result.host.label, isChat: true } as const : undefined;",
+            "benefits": "Clearer data flow; keep the key-absence behaviour if consumers rely on it."
+          }
+        ],
+        "summary": "Cache design is reasonable. Most useful changes are single-use take-and-delete and one definition of the product-link check, with invoke still validating against the stored approval. Alias and toolSpecificData changes are low-risk readability edits."
+      }
+    }
+  ],
+  "summary": {
+    "totalFiles": 3,
+    "overallScore": 66,
+    "criticalIssues": 0,
+    "highPriorityTests": 12,
+    "refactoringOpportunities": 11
+  },
+  "recommendations": [
+    {
+      "priority": "high",
+      "category": "testing",
+      "description": "Add tests for the approval binding guarantees: invoke rejects a changed message, a changed session, a changed source chat, and a never-prepared copied link (unpreparedLink); and handleConfirmationDenied and dispose clear the approval so a later invoke is rejected.",
+      "files": [
+        "src/vs/sessions/contrib/remoteSessions/browser/sendRemoteMessageTool.ts",
+        "src/vs/sessions/contrib/remoteSessions/test/browser/remoteSessionMessageRouter.test.ts"
+      ]
+    },
+    {
+      "priority": "high",
+      "category": "security",
+      "description": "Make copied-link approvals single-use: take and delete the cached approval in invoke() before calling router.send(), and add a test that a second invoke with the same toolCallId is rejected.",
+      "files": [
+        "src/vs/sessions/contrib/remoteSessions/browser/sendRemoteMessageTool.ts"
+      ]
+    },
+    {
+      "priority": "high",
+      "category": "testing",
+      "description": "Cover the copied-link branches in resolveRemoteSessionReference: omitted-authority acceptance on an advertised session, explicit-authority resolution through findSessionResource (including unresolved authority), duplicate connectionAuthority and session parameters, zero-match rejection, and malformed links.",
+      "files": [
+        "src/vs/sessions/contrib/remoteSessions/browser/remoteSessionSource.ts",
+        "src/vs/sessions/contrib/remoteSessions/test/browser/remoteSessionMessageRouter.test.ts"
+      ]
+    },
+    {
+      "priority": "medium",
+      "category": "bug-risk",
+      "description": "Prevent prepareToolInvocation from silently overwriting an existing copied-link approval for the same toolCallId, or key approvals by a per-invocation nonce.",
+      "files": [
+        "src/vs/sessions/contrib/remoteSessions/browser/sendRemoteMessageTool.ts"
+      ]
+    },
+    {
+      "priority": "medium",
+      "category": "testing",
+      "description": "Add a test for prepareTarget and resolve when productUrlProtocol is undefined, asserting a product-protocol link is not treated as a copied link and the omission is an explicit outcome.",
+      "files": [
+        "src/vs/sessions/contrib/remoteSessions/browser/remoteSessionMessageRouter.ts",
+        "src/vs/sessions/contrib/remoteSessions/browser/remoteSessionSource.ts"
+      ]
+    },
+    {
+      "priority": "medium",
+      "category": "maintainability",
+      "description": "Extract the copied-link qualification and ambiguity logic from resolveRemoteSessionReference into a named helper, and name the exact-authority predicate, keeping branch order and exact-match semantics unchanged.",
+      "files": [
+        "src/vs/sessions/contrib/remoteSessions/browser/remoteSessionSource.ts"
+      ]
+    },
+    {
+      "priority": "low",
+      "category": "maintainability",
+      "description": "Replace positional parameters on send, sendRequest and queueSend with a request object; rename the approval-resolution variable and checkConnected's current parameter; add a comment that doSend re-validates the approved destination before dispatch.",
+      "files": [
+        "src/vs/sessions/contrib/remoteSessions/browser/remoteSessionMessageRouter.ts"
+      ]
+    },
+    {
+      "priority": "low",
+      "category": "bug-risk",
+      "description": "Verify that URI.parse in isProductLink cannot throw on malformed tool input, or guard it with try/catch returning false; add a test for an empty or malformed reference.",
+      "files": [
+        "src/vs/sessions/contrib/remoteSessions/browser/sendRemoteMessageTool.ts"
+      ]
+    },
+    {
+      "priority": "low",
+      "category": "maintainability",
+      "description": "Introduce a named type alias for the approval cache entry and a single-use take helper; compute toolSpecificData in a variable before the result object.",
+      "files": [
+        "src/vs/sessions/contrib/remoteSessions/browser/sendRemoteMessageTool.ts"
+      ]
+    }
+  ],
+  "metadata": {
+    "analyzedAt": "2026-12-13T13:15:21.031Z",
+    "duration": 173056,
+    "agentVersions": {
+      "codeQualityAnalyzer": "1.0.0",
+      "testCoverageAnalyzer": "1.0.0",
+      "refactoringSuggester": "1.0.0"
+    }
+  }
+}

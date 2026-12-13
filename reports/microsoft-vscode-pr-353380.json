@@ -1,0 +1,610 @@
+{
+  "pullRequest": {
+    "owner": "microsoft",
+    "repo": "vscode",
+    "number": 353380
+  },
+  "fileReviews": [
+    {
+      "file": "src/vs/platform/agentHost/node/sshRemoteAgentHostService.ts",
+      "codeQuality": {
+        "file": "src/vs/platform/agentHost/node/sshRemoteAgentHostService.ts",
+        "issues": [
+          {
+            "line": 922,
+            "severity": "medium",
+            "category": "bug-risk",
+            "description": "The new _configurationService constructor parameter is optional while sibling injected services are required. If undefined, _getDownloadProxyEnvironment silently returns '' and configured proxies are ignored with no log or error.",
+            "suggestion": "Make the parameter required and move the test's undefined argument to a stub IConfigurationService. Drop the optional chaining in _getDownloadProxyEnvironment."
+          },
+          {
+            "line": 1030,
+            "severity": "medium",
+            "category": "bug-risk",
+            "description": "_getDownloadProxyEnvironment runs inside _connect after failureCode is set to CliInstall, so an invalid proxy setting (a user configuration error) is reported as a CLI installation failure in telemetry and user-facing errors.",
+            "suggestion": "Validate proxy settings before the failure stage changes, or give configuration validation its own failure code. Keep the URL value out of the thrown message."
+          },
+          {
+            "line": 1030,
+            "severity": "medium",
+            "category": "bug-risk",
+            "description": "Execution path diverges. Without a proxy the agent host spawn runs via exec(spawnCommand) in the login shell. With a proxy the same command runs through sshExec(..., 'sh -s') with stdin closed. Behavior can differ depending on whether a proxy is configured.",
+            "suggestion": "Use one execution mechanism for both cases, or document that spawnCommand must be POSIX-compatible and add tests covering both branches."
+          },
+          {
+            "line": 1030,
+            "severity": "medium",
+            "category": "security",
+            "description": "Proxy credentials exported into the environment are inherited by the long-running agent host and its children, persisting for the process lifetime and readable through /proc/<pid>/environ by the same user. Credentials are correctly kept out of argv and command strings.",
+            "suggestion": "Limit the exported proxy variables to the download steps (for example, unset them after download or pass them only to the install command), or document the behavior as intentional."
+          },
+          {
+            "line": 1030,
+            "severity": "info",
+            "category": "security",
+            "description": "Credentials are sent via stdin rather than the exec command line, which is correct. The spawn .catch logs a warning; the patch does not show its full content, so it is unverified that the stdin script or proxy URL is never logged.",
+            "suggestion": "Confirm the warning logs only the error message, and add a test asserting the proxy URL with credentials does not appear in logs."
+          },
+          {
+            "line": 0,
+            "severity": "low",
+            "category": "bug-risk",
+            "description": "URL.parse is a static method available only in newer Node.js releases. On an older runtime it throws a TypeError at connect time rather than producing a validation error.",
+            "suggestion": "Confirm the runtime supports URL.parse, or use new URL() inside try/catch."
+          },
+          {
+            "line": 0,
+            "severity": "low",
+            "category": "maintainability",
+            "description": "The proxy setting value type Record<string, { httpProxy?: string; httpsProxy?: string }> is written inline here and separately in the contribution schema, so the definitions can drift.",
+            "suggestion": "Export a shared proxies interface from common/sshRemoteAgentHost.ts and use it in the service and contribution."
+          },
+          {
+            "line": 0,
+            "severity": "low",
+            "category": "maintainability",
+            "description": "The script assembly pattern (proxyEnvironment followed by newline and command) is duplicated in the spawn branch and the downloadExec override, with slightly different shapes.",
+            "suggestion": "Extract a helper such as runWithProxyEnvironment(client, proxyEnvironment, script, opts) used by both call sites."
+          },
+          {
+            "line": 0,
+            "severity": "low",
+            "category": "bug-risk",
+            "description": "In the downloadExec override, { ...opts, input } silently overwrites any input supplied by the caller. The wrapper also routes every command through sh -s when a proxy is set, including commands that do not need network access.",
+            "suggestion": "Merge or reject caller-supplied input explicitly, and add a test for that case."
+          },
+          {
+            "line": 0,
+            "severity": "info",
+            "category": "best-practice",
+            "description": "Validation is sound: protocol allowlist (http and https only), url.href normalization, shellEscape on the value, and the error message names only the parameter, not the URL. Empty values are skipped.",
+            "suggestion": "Keep these properties and add unit tests for invalid protocol, non-string value, empty string, credentials in URL, and shell metacharacters."
+          }
+        ],
+        "overallScore": 68,
+        "summary": "Proxy validation and shell escaping are reasonable, and credentials travel over stdin rather than argv. Main concerns: an optional injected configuration service, misclassifying configuration errors as CLI install failures, divergent spawn execution paths, and credentials persisting in the agent host environment."
+      },
+      "testCoverage": {
+        "file": "src/vs/platform/agentHost/node/sshRemoteAgentHostService.ts",
+        "hasTests": true,
+        "testFiles": [
+          "src/vs/platform/agentHost/test/node/sshRemoteAgentHostService.test.ts"
+        ],
+        "untestedPaths": [
+          {
+            "type": "branch",
+            "location": "_getDownloadProxyEnvironment: URL.parse returns undefined or a non-http(s) protocol (socks5, file, ftp)",
+            "priority": "critical",
+            "reasoning": "The protocol allowlist is a security and correctness gate with no test in the patch.",
+            "suggestedTest": "Set httpsProxy to socks5://proxy.example.test:1080 and to file:///etc/passwd for ssh:myhost. Assert connect rejects with the localized error and no exec or stdin input contains export or the proxy value."
+          },
+          {
+            "type": "edge-case",
+            "location": "_getDownloadProxyEnvironment: shell metacharacters in proxy URL (single quote, dollar sign, backtick, semicolon, parentheses)",
+            "priority": "critical",
+            "reasoning": "The only escaping test uses a percent-encoded password. Injection through the proxy setting would reach a remote shell and is untested.",
+            "suggestedTest": "Use a proxy containing single quotes, $(id) and backticks. Assert the stdin script escapes them and contains no unquoted command substitution."
+          },
+          {
+            "type": "branch",
+            "location": "_getDownloadProxyEnvironment: unparseable non-empty string such as 'not a url'",
+            "priority": "high",
+            "reasoning": "The localized throw path is not exercised, and how the error surfaces to connect callers is not asserted.",
+            "suggestedTest": "Set httpsProxy to 'not a url' and assert connect rejects with the expected message without falling back to plain exec."
+          },
+          {
+            "type": "edge-case",
+            "location": "_getDownloadProxyEnvironment: empty and whitespace-only values",
+            "priority": "medium",
+            "reasoning": "Empty values should produce no export and no error. This is untested.",
+            "suggestedTest": "Set httpProxy and httpsProxy to empty strings, assert connect succeeds with plain exec and no export in stdin. Repeat with whitespace."
+          },
+          {
+            "type": "branch",
+            "location": "_getDownloadProxyEnvironment: both httpProxy and httpsProxy set for one key",
+            "priority": "high",
+            "reasoning": "Only one protocol variable is set in the tests, so the combined output and mapping are untested.",
+            "suggestedTest": "Set both values for ssh:myhost and assert both mappings appear in the export line."
+          },
+          {
+            "type": "edge-case",
+            "location": "_getDownloadProxyEnvironment: lowercase and uppercase variable names",
+            "priority": "high",
+            "reasoning": "Assertions check only the URL substring, so swapped or missing variable names would pass.",
+            "suggestedTest": "Assert the presence of http_proxy, HTTP_PROXY, https_proxy and HTTPS_PROXY with the correct values, and that HTTP_PROXY is not derived from httpsProxy."
+          },
+          {
+            "type": "branch",
+            "location": "_getDownloadProxyEnvironment: no entry for the connection key or setting absent",
+            "priority": "high",
+            "reasoning": "This is the default path for most users and has no negative assertion.",
+            "suggestedTest": "Configure a proxy only for ssh:other, connect to ssh:myhost, and assert plain exec with no sh -s call and no stdin input."
+          },
+          {
+            "type": "branch",
+            "location": "Dedicated spawn: empty proxyEnvironment should call exec(spawnCommand) directly",
+            "priority": "high",
+            "reasoning": "The negative branch of the new conditional is not asserted, so a regression that always uses sh -s would pass.",
+            "suggestedTest": "Connect with no proxy and assert the exact spawn command is executed with no stdin payload."
+          },
+          {
+            "type": "function",
+            "location": "sshExec: new input option (stream.end(input))",
+            "priority": "high",
+            "reasoning": "Every downloadExec call depends on it, and it has no direct test of write and end behavior or the no-input case.",
+            "suggestedTest": "Call sshExec with input against MockSSHClient and assert the exact input was written, the stream ended, and stdout and stderr are still captured. Add a case with no input."
+          },
+          {
+            "type": "branch",
+            "location": "_ensureCLIInstalled: downloadExec must be undefined when no proxy is configured",
+            "priority": "high",
+            "reasoning": "The no-proxy branch is not asserted, so installs could silently route through sh -s for all users.",
+            "suggestedTest": "With no proxy and a missing CLI, assert the install command runs via plain exec with no export in any stdin input."
+          },
+          {
+            "type": "branch",
+            "location": "Loose-CLI path (no commit): update probe and install through downloadExec with proxy",
+            "priority": "high",
+            "reasoning": "The loose path could bypass the proxy with no failing test.",
+            "suggestedTest": "Configure a proxy and connect with no commit. Assert the update probe and install go through stdin with the export prefix and that no exec contains the proxy URL."
+          },
+          {
+            "type": "edge-case",
+            "location": "Cached or reused CLI path (test -x, touch, --version) with proxy configured",
+            "priority": "medium",
+            "reasoning": "The warn-and-reuse test does not assert that these checks stay on plain exec.",
+            "suggestedTest": "With a proxy configured and an installed CLI, assert the proxy appears in no exec command and the refresh-failure warning is logged."
+          },
+          {
+            "type": "edge-case",
+            "location": "connectionKey matching for the proxy setting (case, user, port variations)",
+            "priority": "medium",
+            "reasoning": "Only exact matching is tested, so proxies could apply to the wrong host.",
+            "suggestedTest": "Connect with differing case or qualifiers and assert the proxy is applied only when the key matches per computeSSHConnectionKey."
+          },
+          {
+            "type": "edge-case",
+            "location": "Configuration change after service creation",
+            "priority": "low",
+            "reasoning": "The emitter is disposed but never fired. Whether the value is read per connect or cached is not shown in the diff, so this is unverified.",
+            "suggestedTest": "Connect without a proxy, change the setting, fire the change emitter, reconnect, and assert the new proxy is used."
+          }
+        ],
+        "coverageEstimate": 45,
+        "summary": "Two integration-style tests cover the happy paths (dedicated spawn via sh -s over stdin, and an export-prefixed CLI install script). Not covered: protocol and URL validation, the thrown error, empty values, combined settings, variable naming, negative branches, shell escaping beyond percent-encoding, and direct sshExec input behavior. Estimate is based on test diff hunks only; the full test file was not fetched."
+      },
+      "refactorings": {
+        "file": "src/vs/platform/agentHost/node/sshRemoteAgentHostService.ts",
+        "suggestions": [
+          {
+            "type": "extract-function",
+            "location": "_connect dedicated spawn and _ensureCLIInstalled downloadExec",
+            "impact": "low",
+            "description": "The pattern of prefixing a script with proxy exports and running it via sh -s over SSH is written twice with different string formats.",
+            "before": "sshExec(sshClient, 'sh -s', { ignoreExitCode: true, input: `${proxyEnvironment}\\nexec ${spawnCommand}\\n` })",
+            "after": "private _shWithProxy(client, proxyEnvironment, script, opts?) { return sshExec(client, 'sh -s', { ...opts, input: `${proxyEnvironment}\\n${script}\\n` }); }",
+            "benefits": "One place defines the stdin format, so future changes are made once."
+          },
+          {
+            "type": "extract-function",
+            "location": "_getDownloadProxyEnvironment",
+            "impact": "medium",
+            "description": "The method mixes reading the setting, validating and throwing, and formatting export lines. Splitting parsing and formatting into pure functions would make them unit-testable without the service, for example in sshRemoteAgentHostHelpers.ts.",
+            "before": "for (const [name, value] of [...]) { const url = ...; if (...) {...} else if (value) { throw ... } } return assignments.length ? `export ...` : '';",
+            "after": "const exports = buildProxyExports(proxies?.[connectionKey]);  // pure helper, unit-tested",
+            "benefits": "Validation and quoting become testable in isolation and the service method becomes a short read-and-delegate step."
+          },
+          {
+            "type": "simplify",
+            "location": "_getDownloadProxyEnvironment, URL parse line",
+            "impact": "low",
+            "description": "The typeof check is redundant for a string | undefined value because the truthy check already covers the empty string.",
+            "before": "const url = typeof value === 'string' && value ? URL.parse(value) : undefined;",
+            "after": "const url = value ? URL.parse(value) : undefined;",
+            "benefits": "Shorter with unchanged behavior."
+          },
+          {
+            "type": "pattern-improvement",
+            "location": "constructor, _configurationService parameter",
+            "impact": "medium",
+            "description": "The configuration service is always injected in production, so making it optional forces null handling and hides a missing dependency. The optional form exists only so the test can pass undefined for the jump factory.",
+            "before": "@IConfigurationService private readonly _configurationService?: IConfigurationService,",
+            "after": "@IConfigurationService private readonly _configurationService: IConfigurationService,  // tests pass a stub",
+            "benefits": "Removes the optional-chaining workaround and makes tests exercise the production path."
+          },
+          {
+            "type": "pattern-improvement",
+            "location": "proxyEnvironment parameter through _connect, _ensureCLIInstalled and install options",
+            "impact": "low",
+            "description": "The raw shell prefix string, which may embed credentials, is threaded through three layers under a name that does not say it is a shell export prefix.",
+            "before": "_ensureCLIInstalled(sshClient, platform, reportProgress, proxyEnvironment: string)",
+            "after": "_ensureCLIInstalled(sshClient, platform, reportProgress, downloadProxyExports: string)",
+            "benefits": "The name signals the value is a shell prefix and clarifies the call chain."
+          }
+        ],
+        "summary": "Main opportunities: remove the duplicated sh -s prefix pattern, split proxy parsing and formatting into pure testable functions, make the configuration dependency required, and tidy the URL check."
+      }
+    },
+    {
+      "file": "src/vs/platform/agentHost/node/remoteAgentHostCliInstaller.ts",
+      "codeQuality": {
+        "file": "src/vs/platform/agentHost/node/remoteAgentHostCliInstaller.ts",
+        "issues": [
+          {
+            "line": 0,
+            "severity": "low",
+            "category": "maintainability",
+            "description": "In ensureLooseCliInstalled the combined command '<cli> --version && (<cli> update ...)' is now routed entirely through downloadExec. Only the update step needs network access, so the version check also goes through the proxy-wrapped sh -s path. ensurePinnedCliInstalled keeps its --version check on plain exec, so the two functions treat equivalent checks differently.",
+            "suggestion": "Run --version through plain exec and only the update step through downloadExec."
+          },
+          {
+            "line": 0,
+            "severity": "low",
+            "category": "style",
+            "description": "The fallback is applied inconsistently: ensureLooseCliInstalled resolves const downloadExec = options.downloadExec ?? exec once, while ensurePinnedCliInstalled inlines (options.downloadExec ?? exec)(installCommand).",
+            "suggestion": "Use the same local-const pattern in both functions."
+          },
+          {
+            "line": 0,
+            "severity": "medium",
+            "category": "bug-risk",
+            "description": "The cache install step still uses plain exec. If that step performs any network download, proxy-only hosts would fail. The patch does not show the cache command, so this is unverified.",
+            "suggestion": "Confirm the cache step never performs network access; otherwise pass downloadExec to it as well."
+          },
+          {
+            "line": 0,
+            "severity": "info",
+            "category": "security",
+            "description": "The URL is shellEscaped and the command is delivered via stdin, so proxy credentials do not appear in argv.",
+            "suggestion": "Keep this behavior and add a test asserting the install command is passed via stdin when downloadExec is set."
+          },
+          {
+            "line": 0,
+            "severity": "info",
+            "category": "best-practice",
+            "description": "downloadExec has a clear JSDoc comment and the ?? exec fallback keeps non-proxy behavior unchanged.",
+            "suggestion": "No change needed."
+          }
+        ],
+        "overallScore": 82,
+        "summary": "downloadExec threading is clean and backward compatible. Gaps: mixed proxy-wrapper use for the version check, and an unverified cache install path."
+      },
+      "testCoverage": {
+        "file": "src/vs/platform/agentHost/node/remoteAgentHostCliInstaller.ts",
+        "hasTests": true,
+        "testFiles": [
+          "src/vs/platform/agentHost/test/node/sshRemoteAgentHostService.test.ts"
+        ],
+        "untestedPaths": [
+          {
+            "type": "function",
+            "location": "ensureRemoteAgentHostCliInstalled: downloadExec for the loose-CLI update probe",
+            "priority": "high",
+            "reasoning": "No test exercises the probe through downloadExec, so a regression to plain exec would go unnoticed.",
+            "suggestedTest": "Call the installer with a loose CLI and a downloadExec stub, and assert the stub receives the update probe and plain exec does not."
+          },
+          {
+            "type": "function",
+            "location": "ensureRemoteAgentHostCliInstalled: downloadExec for the loose-CLI install",
+            "priority": "high",
+            "reasoning": "The loose install through downloadExec is not asserted.",
+            "suggestedTest": "Call the installer with a loose CLI and a downloadExec stub, and assert the install script goes to the stub only."
+          },
+          {
+            "type": "function",
+            "location": "ensureRemoteAgentHostCliInstalled: downloadExec for the pinned install at unit level",
+            "priority": "medium",
+            "reasoning": "The pinned install is covered only indirectly through the SSH integration test. The undefined fallback is not unit-tested.",
+            "suggestedTest": "Test with downloadExec undefined and defined and assert the correct executor receives the curl install command."
+          },
+          {
+            "type": "branch",
+            "location": "test -x, touch and --version checks must stay on plain exec",
+            "priority": "medium",
+            "reasoning": "No test asserts these stay off downloadExec.",
+            "suggestedTest": "Pass a downloadExec stub with an installed CLI and assert the stub is never called."
+          },
+          {
+            "type": "branch",
+            "location": "Refresh-failure warn-and-reuse path when downloadExec is provided",
+            "priority": "medium",
+            "reasoning": "The existing test does not pass downloadExec, so failure from the stdin path is untested.",
+            "suggestedTest": "Stub downloadExec to reject on the update probe with an installed CLI, and assert a warning is logged and the CLI is reused."
+          },
+          {
+            "type": "edge-case",
+            "location": "downloadExec failure propagation for the pinned install (non-zero exit)",
+            "priority": "medium",
+            "reasoning": "No test confirms a failed proxied download surfaces a clear error rather than reporting success.",
+            "suggestedTest": "Stub downloadExec to reject and assert ensureRemoteAgentHostCliInstalled rejects with a message including the exit code or stderr."
+          }
+        ],
+        "coverageEstimate": 35,
+        "summary": "No unit tests for the downloadExec option exist in the patch. Only the pinned missing-CLI install is covered indirectly. Loose-CLI probe and install, plain-exec checks, and failure propagation are untested. Estimate based on test diff hunks only."
+      },
+      "refactorings": {
+        "file": "src/vs/platform/agentHost/node/remoteAgentHostCliInstaller.ts",
+        "suggestions": [
+          {
+            "type": "simplify",
+            "location": "ensurePinnedCliInstalled, download step",
+            "impact": "low",
+            "description": "The pinned path resolves options.downloadExec ?? exec inline, while the loose path resolves it once at the top. Resolving it once at the top of ensurePinnedCliInstalled aligns the two.",
+            "before": "if (!installedFromCache) { await (options.downloadExec ?? exec)(installCommand); }",
+            "after": "const downloadExec = options.downloadExec ?? exec;  // top of function\\n...\\nif (!installedFromCache) { await downloadExec(installCommand); }",
+            "benefits": "Consistent pattern and one place to change the default."
+          }
+        ],
+        "summary": "One clear inconsistency: the pinned path resolves the default downloadExec inline while the loose path resolves it once."
+      }
+    },
+    {
+      "file": "src/vs/platform/agentHost/common/sshRemoteAgentHost.ts",
+      "codeQuality": {
+        "file": "src/vs/platform/agentHost/common/sshRemoteAgentHost.ts",
+        "issues": [
+          {
+            "line": 0,
+            "severity": "medium",
+            "category": "maintainability",
+            "description": "The shape of the proxy setting value is not defined in this common module, which owns the setting identifier. The value type is defined inline in the node service and again in the contribution schema, so the three can drift.",
+            "suggestion": "Export a shared proxies interface next to SSHRemoteAgentHostProxiesSettingId and use it in the service and contribution."
+          },
+          {
+            "line": 0,
+            "severity": "low",
+            "category": "maintainability",
+            "description": "The setting key uses the chat. namespace for an SSH agent host networking option, which may make it harder to discover.",
+            "suggestion": "Consider a feature-specific namespace if renaming is still inexpensive."
+          },
+          {
+            "line": 0,
+            "severity": "info",
+            "category": "best-practice",
+            "description": "Placing the setting ID constant in the common layer is correct because both the node service and the browser contribution use it.",
+            "suggestion": "No change needed."
+          }
+        ],
+        "overallScore": 88,
+        "summary": "Small, correctly layered change. Main improvement is moving the proxy value type into this module."
+      },
+      "testCoverage": {
+        "file": "src/vs/platform/agentHost/common/sshRemoteAgentHost.ts",
+        "hasTests": false,
+        "testFiles": [],
+        "untestedPaths": [
+          {
+            "type": "edge-case",
+            "location": "SSHRemoteAgentHostProxiesSettingId exported constant",
+            "priority": "low",
+            "reasoning": "The tests use the literal string 'chat.sshRemoteAgentHostProxies' rather than the constant, so renaming it would not be caught and the schema and service could drift.",
+            "suggestedTest": "Assert SSHRemoteAgentHostProxiesSettingId equals 'chat.sshRemoteAgentHostProxies' and that the service reads configuration with this key."
+          }
+        ],
+        "coverageEstimate": 10,
+        "summary": "The constant has no direct test. Risk is low for a single string constant, but the link between schema, service and tests is unprotected."
+      },
+      "refactorings": {
+        "file": "src/vs/platform/agentHost/common/sshRemoteAgentHost.ts",
+        "suggestions": [],
+        "summary": "Only the new constant is in scope. No refactoring recommended beyond the shared proxies type noted in code quality."
+      }
+    },
+    {
+      "file": "src/vs/sessions/contrib/providers/remoteAgentHost/browser/remoteAgentHost.contribution.ts",
+      "codeQuality": {
+        "file": "src/vs/sessions/contrib/providers/remoteAgentHost/browser/remoteAgentHost.contribution.ts",
+        "issues": [
+          {
+            "line": 0,
+            "severity": "medium",
+            "category": "security",
+            "description": "Proxy URLs, which may include credentials in userinfo, are stored in plaintext in the application settings file. ignoreSync prevents cloud sync, but values remain unencrypted on disk, and the description does not warn about this.",
+            "suggestion": "State the plaintext storage risk in the setting description, or use secret storage for credentials."
+          },
+          {
+            "line": 0,
+            "severity": "medium",
+            "category": "bug-risk",
+            "description": "httpProxy and httpsProxy are schema type string only, with no format or pattern, so invalid URLs are accepted by the editor and fail only at connect time.",
+            "suggestion": "Add format uri or a pattern such as ^https?:// so the editor flags invalid values; keep runtime validation as a fallback."
+          },
+          {
+            "line": 0,
+            "severity": "low",
+            "category": "best-practice",
+            "description": "restricted: true is combined with ConfigurationScope.APPLICATION. The intent is unclear to reviewers, since restricted mainly affects workspace-scoped settings.",
+            "suggestion": "Confirm the intent and document it in a comment."
+          },
+          {
+            "line": 0,
+            "severity": "info",
+            "category": "best-practice",
+            "description": "ignoreSync: true and additionalProperties: false are good defaults for this setting.",
+            "suggestion": "Keep them and add a schema-shape test if none exists."
+          }
+        ],
+        "overallScore": 72,
+        "summary": "Appropriate sync and scope defaults and strict key rejection. Gaps: plaintext credential storage and a schema that does not validate URLs, which pushes errors to connect time."
+      },
+      "testCoverage": {
+        "file": "src/vs/sessions/contrib/providers/remoteAgentHost/browser/remoteAgentHost.contribution.ts",
+        "hasTests": false,
+        "testFiles": [],
+        "untestedPaths": [
+          {
+            "type": "function",
+            "location": "Schema registration for chat.sshRemoteAgentHostProxies (object shape, httpProxy and httpsProxy properties, default)",
+            "priority": "medium",
+            "reasoning": "No test covers the registered schema, so a malformed schema would not be detected by the service-level tests, which bypass schema validation.",
+            "suggestedTest": "Retrieve the registered property and assert type object, the expected additionalProperties shape, string properties for httpProxy and httpsProxy, and a default of an empty object."
+          },
+          {
+            "type": "edge-case",
+            "location": "Schema validation of invalid URL values and non-http schemes",
+            "priority": "low",
+            "reasoning": "If the schema is meant to reject invalid URLs, that rejection is untested. Inferred, since the schema currently has no format constraint.",
+            "suggestedTest": "Validate sample values against the schema once a format constraint is added: valid https URL passes, not-a-url and socks5 host are flagged, empty string is accepted."
+          }
+        ],
+        "coverageEstimate": 0,
+        "summary": "No tests cover the settings schema registration. Only the setting key is used indirectly by service tests, which bypass schema validation."
+      },
+      "refactorings": {
+        "file": "src/vs/sessions/contrib/providers/remoteAgentHost/browser/remoteAgentHost.contribution.ts",
+        "suggestions": [],
+        "summary": "No refactoring suggested. Import layering versus other setting IDs could not be verified from the diff."
+      }
+    }
+  ],
+  "summary": {
+    "totalFiles": 4,
+    "overallScore": 50,
+    "criticalIssues": 0,
+    "highPriorityTests": 10,
+    "refactoringOpportunities": 6
+  },
+  "recommendations": [
+    {
+      "priority": "high",
+      "category": "testing",
+      "description": "Add tests for the proxy protocol allowlist (socks5, file and other non-http schemes are rejected), unparseable values, and shell metacharacter escaping in proxy URLs. These are untested security-relevant branches.",
+      "files": [
+        "src/vs/platform/agentHost/node/sshRemoteAgentHostService.ts",
+        "src/vs/platform/agentHost/test/node/sshRemoteAgentHostService.test.ts"
+      ]
+    },
+    {
+      "priority": "high",
+      "category": "testing",
+      "description": "Add negative-branch and variable-name tests: no proxy configured for a host, proxy set for another host only, empty values, both http and https set, and assertions that lowercase and uppercase variables are exported correctly. Also add direct tests for sshExec input handling.",
+      "files": [
+        "src/vs/platform/agentHost/node/sshRemoteAgentHostService.ts",
+        "src/vs/platform/agentHost/test/node/sshRemoteAgentHostService.test.ts"
+      ]
+    },
+    {
+      "priority": "high",
+      "category": "testing",
+      "description": "Add unit tests for the downloadExec option in the CLI installer: loose-CLI update probe and install, pinned install fallback, plain-exec checks that must not use downloadExec, and failure propagation.",
+      "files": [
+        "src/vs/platform/agentHost/node/remoteAgentHostCliInstaller.ts",
+        "src/vs/platform/agentHost/test/node/sshRemoteAgentHostService.test.ts"
+      ]
+    },
+    {
+      "priority": "high",
+      "category": "bug-risk",
+      "description": "Proxy configuration errors are currently recorded as CLI install failures because validation runs after the failure stage is set to CliInstall. Validate before the stage changes or give configuration errors their own failure code.",
+      "files": [
+        "src/vs/platform/agentHost/node/sshRemoteAgentHostService.ts"
+      ]
+    },
+    {
+      "priority": "high",
+      "category": "security",
+      "description": "Exported proxy credentials persist in the long-running agent host environment. Limit the exported variables to the download steps, or unset them after download, and document the behavior if kept.",
+      "files": [
+        "src/vs/platform/agentHost/node/sshRemoteAgentHostService.ts"
+      ]
+    },
+    {
+      "priority": "medium",
+      "category": "bug-risk",
+      "description": "Make _configurationService a required constructor dependency instead of optional, and pass a stub in the test that currently passes undefined. Optional injection silently disables configured proxies.",
+      "files": [
+        "src/vs/platform/agentHost/node/sshRemoteAgentHostService.ts",
+        "src/vs/platform/agentHost/test/node/sshRemoteAgentHostService.test.ts"
+      ]
+    },
+    {
+      "priority": "medium",
+      "category": "bug-risk",
+      "description": "Unify the dedicated spawn execution path so proxy and non-proxy spawns behave the same, or document and test the POSIX requirement for spawnCommand.",
+      "files": [
+        "src/vs/platform/agentHost/node/sshRemoteAgentHostService.ts"
+      ]
+    },
+    {
+      "priority": "medium",
+      "category": "validation",
+      "description": "Add a format uri or pattern constraint (for example ^https?://) to httpProxy and httpsProxy in the settings schema so invalid values are caught in the editor. Document that proxy URLs with credentials are stored in plaintext.",
+      "files": [
+        "src/vs/sessions/contrib/providers/remoteAgentHost/browser/remoteAgentHost.contribution.ts"
+      ]
+    },
+    {
+      "priority": "medium",
+      "category": "maintainability",
+      "description": "Export one shared proxy settings type from common/sshRemoteAgentHost.ts and use it in the service and the contribution schema to prevent drift.",
+      "files": [
+        "src/vs/platform/agentHost/common/sshRemoteAgentHost.ts",
+        "src/vs/platform/agentHost/node/sshRemoteAgentHostService.ts",
+        "src/vs/sessions/contrib/providers/remoteAgentHost/browser/remoteAgentHost.contribution.ts"
+      ]
+    },
+    {
+      "priority": "medium",
+      "category": "bug-risk",
+      "description": "Confirm the cache install step in the CLI installer never downloads. If it can, proxy-only hosts will fail because the cache step uses plain exec.",
+      "files": [
+        "src/vs/platform/agentHost/node/remoteAgentHostCliInstaller.ts"
+      ]
+    },
+    {
+      "priority": "low",
+      "category": "refactoring",
+      "description": "Run the loose-CLI --version check through plain exec and only the update step through downloadExec. Resolve downloadExec once per function, consistently across both install paths. Extract a helper for the sh -s proxy-prefix pattern.",
+      "files": [
+        "src/vs/platform/agentHost/node/remoteAgentHostCliInstaller.ts",
+        "src/vs/platform/agentHost/node/sshRemoteAgentHostService.ts"
+      ]
+    },
+    {
+      "priority": "low",
+      "category": "compatibility",
+      "description": "Confirm the supported Node or Electron runtime provides URL.parse, or switch to new URL() inside try/catch.",
+      "files": [
+        "src/vs/platform/agentHost/node/sshRemoteAgentHostService.ts"
+      ]
+    },
+    {
+      "priority": "low",
+      "category": "maintainability",
+      "description": "Add a direct test asserting SSHRemoteAgentHostProxiesSettingId equals the literal key used in the schema and the service, so renames cannot silently break the link.",
+      "files": [
+        "src/vs/platform/agentHost/common/sshRemoteAgentHost.ts",
+        "src/vs/platform/agentHost/test/node/sshRemoteAgentHostService.test.ts"
+      ]
+    }
+  ],
+  "metadata": {
+    "analyzedAt": "2026-12-13T13:23:33.740Z",
+    "duration": 179502,
+    "agentVersions": {
+      "codeQualityAnalyzer": "1.0.0",
+      "testCoverageAnalyzer": "1.0.0",
+      "refactoringSuggester": "1.0.0"
+    }
+  }
+}

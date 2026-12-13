@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code Review Report</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+      background: #f4f6f9;
+      color: #212529;
+      line-height: 1.6;
+    }
+
+    h1, h2, h3, h4 { color: #2c3e50; }
+
+    h1 {
+      border-bottom: 3px solid #3498db;
+      padding-bottom: 12px;
+    }
+
+    .summary, .file-section, .recommendations, .metadata {
+      background: white;
+      padding: 22px;
+      border-radius: 8px;
+      margin: 24px 0;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 16px;
+    }
+
+    .metric { text-align: center; }
+
+    .metric-value {
+      font-size: 2em;
+      font-weight: bold;
+      color: #2980b9;
+    }
+
+    .metric-label { color: #6c757d; }
+
+    ul { padding-left: 24px; }
+
+    li { margin: 10px 0; }
+
+    .recommendations li, .issue, .refactoring {
+      padding: 14px;
+      background: #f8f9fa;
+      border-radius: 5px;
+      margin-bottom: 12px;
+    }
+
+    .rec-critical { border-left: 5px solid #e74c3c; }
+    .rec-high { border-left: 5px solid #f39c12; }
+    .rec-medium { border-left: 5px solid #3498db; }
+    .rec-low { border-left: 5px solid #27ae60; }
+
+    .priority { font-weight: bold; }
+
+    .file-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #edf0f3;
+      padding: 12px;
+      border-radius: 5px;
+    }
+
+    footer {
+      text-align: center;
+      color: #6c757d;
+      margin: 32px 0;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .file-metrics { display: block; }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>🔍 Code Review Report</h1>
+
+  <section class="summary">
+    <div class="metric">
+      <div class="metric-value">72</div>
+      <div class="metric-label">Overall Score</div>
+    </div>
+    <div class="metric">
+      <div class="metric-value">10</div>
+      <div class="metric-label">Files Reviewed</div>
+    </div>
+    <div class="metric">
+      <div class="metric-value">0</div>
+      <div class="metric-label">Critical Issues</div>
+    </div>
+    <div class="metric">
+      <div class="metric-value">22</div>
+      <div class="metric-label">High Priority Tests</div>
+    </div>
+    <div class="metric">
+      <div class="metric-value">17</div>
+      <div class="metric-label">Refactoring Opportunities</div>
+    </div>
+  </section>
+
+  <section class="recommendations">
+    <h2>🎯 Recommendations</h2>
+    <ul>
+      
+      <li class="rec-high">
+        <span class="priority">[HIGH]</span>
+        <strong>bug-risk</strong>
+        <p>Verify and harden the autorun/listener lifecycle in the attachment contribution: ensure _ensureAcceptListener is idempotent (or move it out of the autorun), and dispose the autorun on submit so the attachment cannot be resurrected after a submit.</p>
+        <small>Files: src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackAttachment.ts</small>
+      </li>
+    
+      <li class="rec-high">
+        <span class="priority">[HIGH]</span>
+        <strong>test-coverage</strong>
+        <p>Add direct unit tests for isFeedbackOnDeletedFile (table-driven) and for isFeedbackAnchorOutdated&#39;s undefined codeSelection, range-validation, and CRLF branches.</p>
+        <small>Files: src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorUtils.ts, src/vs/workbench/contrib/sessions/test/browser/agentFeedback/agentFeedbackEditorUtils.test.ts</small>
+      </li>
+    
+      <li class="rec-high">
+        <span class="priority">[HIGH]</span>
+        <strong>test-coverage</strong>
+        <p>Add tests for the background submit path (deleted-file exclusion and all-deleted empty-request guard), the getChatChanges fallback chain, and the widget-path feedbackIds plumbing. Assert the return value of the agent-host all-deleted guard.</p>
+        <small>Files: src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackService.ts, src/vs/workbench/contrib/sessions/test/browser/agentFeedback/agentFeedbackService.test.ts</small>
+      </li>
+    
+      <li class="rec-high">
+        <span class="priority">[HIGH]</span>
+        <strong>test-coverage</strong>
+        <p>Add tests for the attachment submit path: markFeedbackSubmitted must be called with the live feedback ids, and must not be called when all feedback is on deleted files.</p>
+        <small>Files: src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackAttachment.ts</small>
+      </li>
+    
+      <li class="rec-high">
+        <span class="priority">[HIGH]</span>
+        <strong>test-coverage</strong>
+        <p>Add tests for outdated marking and navigation skipping in the widget contribution (deleted file, stale anchor, layout clamp for shortened files) and for the Outdated label, highlight and reveal suppression in the widget.</p>
+        <small>Files: src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorWidgetContribution.ts, src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorWidget.ts</small>
+      </li>
+    
+      <li class="rec-high">
+        <span class="priority">[HIGH]</span>
+        <strong>test-coverage</strong>
+        <p>Add tests for the reactive count filters in the editor actions and overlay so the count of deleted-file feedback is excluded and refreshes when changes update.</p>
+        <small>Files: src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorActions.ts, src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorOverlay.ts</small>
+      </li>
+    
+      <li class="rec-medium">
+        <span class="priority">[MEDIUM]</span>
+        <strong>performance</strong>
+        <p>The content-change trigger causes a full widget rebuild on every keystroke while widgets exist. Debounce it, or limit the refresh to comments whose ranges intersect the edit.</p>
+        <small>Files: src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorWidgetContribution.ts</small>
+      </li>
+    
+      <li class="rec-medium">
+        <span class="priority">[MEDIUM]</span>
+        <strong>maintainability</strong>
+        <p>Consolidate the repeated &#39;accepted and not on a deleted file&#39; rule into one shared helper (for example filterAttachableFeedback in agentFeedbackEditorUtils) and use the shared deleted-change predicate in the widget contribution. Extract a shared submittable-feedback helper for both submit paths in agentFeedbackService.</p>
+        <small>Files: src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorUtils.ts, src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackService.ts, src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackAttachment.ts, src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorActions.ts, src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorWidgetContribution.ts</small>
+      </li>
+    
+      <li class="rec-medium">
+        <span class="priority">[MEDIUM]</span>
+        <strong>bug-risk</strong>
+        <p>Improve user feedback when submission is skipped: agent-host submit returns false silently when all selected feedback is on deleted files, and reveal silently ignores outdated comments.</p>
+        <small>Files: src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackService.ts, src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorWidget.ts</small>
+      </li>
+    
+      <li class="rec-medium">
+        <span class="priority">[MEDIUM]</span>
+        <strong>maintainability</strong>
+        <p>Reconcile the overlay&#39;s count (filtered) with its navigation bearings (unfiltered), and document or remove the behaviour where the attachment does not clear deleted-file feedback.</p>
+        <small>Files: src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorOverlay.ts, src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackAttachment.ts</small>
+      </li>
+    
+      <li class="rec-low">
+        <span class="priority">[LOW]</span>
+        <strong>best-practice</strong>
+        <p>Verify compile-time details not visible in the patches: the IReader import in editorWindowAgentFeedbackService.ts, the nullable type behind changes?.read in agentFeedbackService.ts, and that every _rebuildWidgets call site passes the new required arguments.</p>
+        <small>Files: src/vs/workbench/contrib/sessions/browser/agentFeedback/editorWindowAgentFeedbackService.ts, src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackService.ts, src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorWidgetContribution.ts</small>
+      </li>
+    
+      <li class="rec-low">
+        <span class="priority">[LOW]</span>
+        <strong>maintainability</strong>
+        <p>Keep derived isOutdated state out of the stored ISessionEditorComment data interface (use a view-model type) and document the reader semantics of getChatChanges in the interface.</p>
+        <small>Files: src/vs/workbench/contrib/sessions/browser/agentFeedback/sessionEditorComments.ts, src/vs/workbench/contrib/sessions/browser/agentFeedback.ts</small>
+      </li>
+    
+    </ul>
+  </section>
+
+  <section>
+    <h2>📁 Detailed File Reviews</h2>
+    
+        <section class="file-section">
+          <h2>📄 src/vs/workbench/contrib/sessions/browser/agentFeedback.ts</h2>
+
+          <div class="file-metrics">
+            <p><strong>Quality Score:</strong>
+              92/100</p>
+            <p><strong>Coverage Estimate:</strong>
+              100%</p>
+          </div>
+
+          <h3>Code Quality Issues (1)</h3>
+          <p>Small, clean interface change. Only concern is the undocumented reader contract.</p>
+          <ul>
+        <li class="issue">
+          <strong>Line 230 — low</strong>
+          <p>getChatChanges gains an optional IReader parameter on a public interface. Callers that omit the reader perform untracked reads, so the same method is reactive or non-reactive depending on the call site. The reader contract is undocumented.</p>
+          <p><strong>Suggestion:</strong> Document the reader semantics in the JSDoc, or make reader required and update call sites.</p>
+        </li>
+      </ul>
+
+          <h3>Test Coverage</h3>
+          <p><strong>Tests available:</strong>
+            No</p>
+          <p>Interface-only change with no runtime logic. Reader behaviour is covered under the implementations (AgentFeedbackService, EditorWindowAgentFeedbackService), which have gaps listed in their entries.</p>
+
+          <h4>Test Files</h4>
+          <ul><li>No test files identified.</li></ul>
+
+          <h4>Untested Paths (0)</h4>
+          <ul><li>No untested paths identified.</li></ul>
+
+          <h3>Refactoring Suggestions (0)</h3>
+          <p>No worthwhile refactoring. The interface change is minimal and matches the implementations.</p>
+          <ul><li>No refactoring suggestions.</li></ul>
+        </section>
+      
+        <section class="file-section">
+          <h2>📄 src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackAttachment.ts</h2>
+
+          <div class="file-metrics">
+            <p><strong>Quality Score:</strong>
+              68/100</p>
+            <p><strong>Coverage Estimate:</strong>
+              15%</p>
+          </div>
+
+          <h3>Code Quality Issues (6)</h3>
+          <p>Autorun-plus-listener design carries real lifecycle risk: the listener may be re-registered on every re-run, and the autorun can outlive the submit that should end it.</p>
+          <ul>
+        <li class="issue">
+          <strong>Line 50 — medium</strong>
+          <p>_ensureAcceptListener is called inside the autorun, so it runs on every re-evaluation. Each run calls _widgetListeners.set(key, ...) for the same session. Correctness depends on DisposableMap.set disposing the previous entry, which the patch does not show.</p>
+          <p><strong>Suggestion:</strong> Move _ensureAcceptListener out of the autorun body, or guard it with a has(key) check. Confirm DisposableMap.set semantics in base/common/lifecycle.ts.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 50 — medium</strong>
+          <p>The autorun stays alive after onDidSubmitAgent fires and removes the accept listener. Later changes to tracked observables re-run it, which can re-create the attachment after a submit.</p>
+          <p><strong>Suggestion:</strong> Dispose the autorun in the submit handler (remove the key from _attachmentObservers as well as _widgetListeners), or gate it on a submitted flag.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 44 — low</strong>
+          <p>Three DisposableMaps and two branches with duplicated cleanup logic.</p>
+          <p><strong>Suggestion:</strong> Consolidate teardown into one step shared by both branches.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 62 — low</strong>
+          <p>_updateAttachment computes changes and filters feedback before the widget lookup, so work is done even when no widget exists.</p>
+          <p><strong>Suggestion:</strong> Look up the widget first and return early, then compute feedbackItems.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 102 — low</strong>
+          <p>When all accepted items are on deleted files, feedbackIds is empty and markFeedbackSubmitted is skipped, so those items stay Accepted indefinitely. May be intended, but undocumented.</p>
+          <p><strong>Suggestion:</strong> Add a comment stating the intent, or add an explicit clear path for deleted-file feedback.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 62 — low</strong>
+          <p>The Accepted and deleted-file filter is repeated across several files.</p>
+          <p><strong>Suggestion:</strong> Expose one shared helper in agentFeedbackEditorUtils and call it from every site.</p>
+        </li>
+      </ul>
+
+          <h3>Test Coverage</h3>
+          <p><strong>Tests available:</strong>
+            No</p>
+          <p>No PR test covers this file. Autorun observer lifecycle, deleted-file filter and the feedbackIds argument are all untested; the submit id change is the highest-risk gap.</p>
+
+          <h4>Test Files</h4>
+          <ul><li>No test files identified.</li></ul>
+
+          <h4>Untested Paths (5)</h4>
+          <ul>
+        <li>
+          <strong>onDidChangeFeedback: no Accepted item branch (deleteAndDispose of observers and listeners, early return)</strong>
+          <span class="priority">high</span>
+          <p>Clears observer and listeners. If wrong, stale attachments or leaked listeners persist.</p>
+          <p><strong>Suggested Test:</strong> Fire onDidChangeFeedback with no Accepted items; assert attachment removed and a later onDidSubmitAgent does not call markFeedbackSubmitted.</p>
+        </li>
+      
+        <li>
+          <strong>onDidChangeFeedback: accepted branch creating autorun and calling _ensureAcceptListener</strong>
+          <span class="priority">high</span>
+          <p>Reactive recomputation when deleted-file state changes is untested.</p>
+          <p><strong>Suggested Test:</strong> With one Accepted item, mark its file deleted via the changes observable; assert attachment recomputed and accept listener registered once.</p>
+        </li>
+      
+        <li>
+          <strong>_getAttachableFeedback(sessionResource, reader?)</strong>
+          <span class="priority">high</span>
+          <p>Determines what is attached and which ids are submitted.</p>
+          <p><strong>Suggested Test:</strong> Two Accepted items, one on a deleted file; assert only the live one is returned and reader is forwarded to getChatChanges.</p>
+        </li>
+      
+        <li>
+          <strong>onDidSubmitAgent: feedbackIds empty guard</strong>
+          <span class="priority">high</span>
+          <p>Guard avoids an empty markFeedbackSubmitted call; untested.</p>
+          <p><strong>Suggested Test:</strong> All accepted items on deleted files; trigger onDidSubmitAgent; assert markFeedbackSubmitted not called.</p>
+        </li>
+      
+        <li>
+          <strong>onDidSubmitAgent: feedbackIds populated</strong>
+          <span class="priority">critical</span>
+          <p>Changed from markFeedbackSubmitted(sessionResource) to pass explicit ids; the functional fix is unasserted.</p>
+          <p><strong>Suggested Test:</strong> Two live Accepted items; trigger onDidSubmitAgent; assert markFeedbackSubmitted called with (sessionResource, [id1, id2]) and listener disposed.</p>
+        </li>
+      </ul>
+
+          <h3>Refactoring Suggestions (2)</h3>
+          <p>Two worthwhile changes: move listener registration out of the autorun and use the shared attachable-feedback helper.</p>
+          <ul>
+        <li class="refactoring">
+          <strong>pattern-improvement — medium impact</strong>
+          <p>_ensureAcceptListener is a listener-registration side effect running inside a reactive autorun. Keep the autorun limited to _updateAttachment.</p>
+          <p><strong>Location:</strong> autorun body in the accepted-feedback change handler</p>
+          <p><strong>Before:</strong></p>
+          <pre>autorun(reader =&gt; { this._updateAttachment(e.sessionResource, reader); this._ensureAcceptListener(e.sessionResource); })</pre>
+          <p><strong>After:</strong></p>
+          <pre>this._ensureAcceptListener(e.sessionResource); this._attachmentObservers.set(key, autorun(reader =&gt; { this._updateAttachment(e.sessionResource, reader); }));</pre>
+          <p><strong>Benefits:</strong> Listener registration is decoupled from recomputation. Safe only if _ensureAcceptListener is idempotent, which should be verified.</p>
+        </li>
+      
+        <li class="refactoring">
+          <strong>simplify — medium impact</strong>
+          <p>Replace the inline Accepted and deleted-file filter with a shared helper.</p>
+          <p><strong>Location:</strong> _getAttachableFeedback</p>
+          <p><strong>Before:</strong></p>
+          <pre>return this._agentFeedbackService.getFeedback(sessionResource).filter(item =&gt; item.state === AgentFeedbackState.Accepted &amp;&amp; !isFeedbackOnDeletedFile(item.resourceUri, changes));</pre>
+          <p><strong>After:</strong></p>
+          <pre>return filterAttachableFeedback(this._agentFeedbackService.getFeedback(sessionResource), changes);</pre>
+          <p><strong>Benefits:</strong> One definition of attachable feedback instead of copies that can drift.</p>
+        </li>
+      </ul>
+        </section>
+      
+        <section class="file-section">
+          <h2>📄 src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorActions.ts</h2>
+
+          <div class="file-metrics">
+            <p><strong>Quality Score:</strong>
+              90/100</p>
+            <p><strong>Coverage Estimate:</strong>
+              10%</p>
+          </div>
+
+          <h3>Code Quality Issues (1)</h3>
+          <p>Correct reactive use of the reader in a derived. Only minor repeated linear scans.</p>
+          <ul>
+        <li class="issue">
+          <strong>Line 279 — low</strong>
+          <p>For each feedback item, isFeedbackOnDeletedFile scans all changes, giving O(items x changes) inside a derived that re-evaluates on every change.</p>
+          <p><strong>Suggestion:</strong> Build a Set of deleted resource strings once per evaluation and look items up in it.</p>
+        </li>
+      </ul>
+
+          <h3>Test Coverage</h3>
+          <p><strong>Tests available:</strong>
+            No</p>
+          <p>No PR test covers this file. The deleted-file count filter and its reactivity are untested.</p>
+
+          <h4>Test Files</h4>
+          <ul><li>No test files identified.</li></ul>
+
+          <h4>Untested Paths (3)</h4>
+          <ul>
+        <li>
+          <strong>accepted count: Accepted &amp;&amp; !isFeedbackOnDeletedFile filter</strong>
+          <span class="priority">high</span>
+          <p>Drives user-visible state; deleted-file items must not be counted.</p>
+          <p><strong>Suggested Test:</strong> Three items (two Accepted, one Accepted on a deleted file, one Pending); assert count is 1 when that file is marked deleted.</p>
+        </li>
+      
+        <li>
+          <strong>reader-aware getChatChanges(sessionResource, reader) call</strong>
+          <span class="priority">medium</span>
+          <p>Without the reader the count would not update when changes change.</p>
+          <p><strong>Suggested Test:</strong> Change the changes observable and assert the derived count updates.</p>
+        </li>
+      
+        <li>
+          <strong>empty changes list</strong>
+          <span class="priority">low</span>
+          <p>Count should equal plain Accepted count.</p>
+          <p><strong>Suggested Test:</strong> changes = []; assert count equals number of Accepted items.</p>
+        </li>
+      </ul>
+
+          <h3>Refactoring Suggestions (1)</h3>
+          <p>One low-impact change to use the shared helper.</p>
+          <ul>
+        <li class="refactoring">
+          <strong>simplify — low impact</strong>
+          <p>Use the shared attachable-feedback helper so the business rule lives in one place.</p>
+          <p><strong>Location:</strong> accepted-count computation</p>
+          <p><strong>Before:</strong></p>
+          <pre>const count = feedback.filter(item =&gt; item.state === AgentFeedbackState.Accepted &amp;&amp; !isFeedbackOnDeletedFile(item.resourceUri, changes)).length;</pre>
+          <p><strong>After:</strong></p>
+          <pre>const count = filterAttachableFeedback(feedback, changes).length;</pre>
+          <p><strong>Benefits:</strong> Shorter and consistent with other call sites.</p>
+        </li>
+      </ul>
+        </section>
+      
+        <section class="file-section">
+          <h2>📄 src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorOverlay.ts</h2>
+
+          <div class="file-metrics">
+            <p><strong>Quality Score:</strong>
+              75/100</p>
+            <p><strong>Coverage Estimate:</strong>
+              10%</p>
+          </div>
+
+          <h3>Code Quality Issues (1)</h3>
+          <p>Filtering logic is sound. The count and navigation use different comment sets, which should be reconciled.</p>
+          <ul>
+        <li class="issue">
+          <strong>Line 193 — low</strong>
+          <p>acceptedFeedbackCount excludes deleted-file comments, but navigationBearings is still computed from the unfiltered comments, so the count and navigation can disagree.</p>
+          <p><strong>Suggestion:</strong> Filter once and use the filtered list for both the count and getNavigationBearing, or document why they differ.</p>
+        </li>
+      </ul>
+
+          <h3>Test Coverage</h3>
+          <p><strong>Tests available:</strong>
+            No</p>
+          <p>No PR test covers this file. The deleted-file count filter and its reactivity are untested.</p>
+
+          <h4>Test Files</h4>
+          <ul><li>No test files identified.</li></ul>
+
+          <h4>Untested Paths (2)</h4>
+          <ul>
+        <li>
+          <strong>acceptedFeedbackCount: getAcceptedAgentFeedbackCommentCount(comments.filter(c =&gt; !isFeedbackOnDeletedFile(c.resourceUri, changes)))</strong>
+          <span class="priority">high</span>
+          <p>Overlay count should match what submit actually sends.</p>
+          <p><strong>Suggested Test:</strong> Comments on a live file and a deleted file, both Accepted; assert count reflects only the live one.</p>
+        </li>
+      
+        <li>
+          <strong>getChatChanges(sessionResource, r) inside the autorun</strong>
+          <span class="priority">medium</span>
+          <p>Without reactivity the count goes stale.</p>
+          <p><strong>Suggested Test:</strong> Update the changes observable after first render; assert count refreshes.</p>
+        </li>
+      </ul>
+
+          <h3>Refactoring Suggestions (1)</h3>
+          <p>One optional low-impact helper for the comment filter.</p>
+          <ul>
+        <li class="refactoring">
+          <strong>simplify — low impact</strong>
+          <p>Extract a named helper so the deleted-file rule reads explicitly. Optional.</p>
+          <p><strong>Location:</strong> getAcceptedAgentFeedbackCommentCount(comments.filter(...)) call</p>
+          <p><strong>Before:</strong></p>
+          <pre>acceptedFeedbackCount = getAcceptedAgentFeedbackCommentCount(comments.filter(comment =&gt; !isFeedbackOnDeletedFile(comment.resourceUri, changes)));</pre>
+          <p><strong>After:</strong></p>
+          <pre>acceptedFeedbackCount = getAcceptedAgentFeedbackCommentCount(excludeCommentsOnDeletedFiles(comments, changes));</pre>
+          <p><strong>Benefits:</strong> Explicit intent and a shorter call site.</p>
+        </li>
+      </ul>
+        </section>
+      
+        <section class="file-section">
+          <h2>📄 src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorUtils.ts</h2>
+
+          <div class="file-metrics">
+            <p><strong>Quality Score:</strong>
+              78/100</p>
+            <p><strong>Coverage Estimate:</strong>
+              50%</p>
+          </div>
+
+          <h3>Code Quality Issues (4)</h3>
+          <p>Helpers are logically correct for the cases shown. Cost multiplies with the rebuild path, and the content-only comparison is a known gap when codeSelection is undefined.</p>
+          <ul>
+        <li class="issue">
+          <strong>Line 131 — medium</strong>
+          <p>isFeedbackAnchorOutdated calls model.getValueInRange for every comment on every rebuild. With the keystroke-triggered rebuild this allocates a string per comment per keystroke.</p>
+          <p><strong>Suggestion:</strong> Compare only when needed, or cache the last-checked model version id per comment.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 132 — low</strong>
+          <p>When codeSelection is undefined, only range validity is checked. An edit that keeps the same line span is not detected as outdated.</p>
+          <p><strong>Suggestion:</strong> Document this limitation or ensure codeSelection is always populated for new feedback.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 133 — low</strong>
+          <p>CRLF normalization is applied to both operands. Defensive but adds allocation cost and duplicates the regex.</p>
+          <p><strong>Suggestion:</strong> Extract a normalize helper, or normalize once where codeSelection is stored.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 137 — low</strong>
+          <p>isFeedbackOnDeletedFile is a linear scan over changes and is called once per feedback item at several sites.</p>
+          <p><strong>Suggestion:</strong> Precompute the set of deleted resources per evaluation.</p>
+        </li>
+      </ul>
+
+          <h3>Test Coverage</h3>
+          <p><strong>Tests available:</strong>
+            Yes</p>
+          <p>The PR adds one test covering the value-mismatch path. isFeedbackOnDeletedFile has no direct test; range validation, undefined codeSelection and CRLF branches are untested.</p>
+
+          <h4>Test Files</h4>
+          <ul>
+        <li>src/vs/workbench/contrib/sessions/test/browser/agentFeedback/agentFeedbackEditorUtils.test.ts</li>
+      </ul>
+
+          <h4>Untested Paths (5)</h4>
+          <ul>
+        <li>
+          <strong>isFeedbackOnDeletedFile(resource, changes)</strong>
+          <span class="priority">critical</span>
+          <p>Gate used by the service, widget contribution, overlay, actions and attachment; no direct test.</p>
+          <p><strong>Suggested Test:</strong> Table test: empty changes -&gt; false; IChatSessionFileChange2 with no modifiedUri and matching resource -&gt; true; with modifiedUri -&gt; false; non-IChatSessionFileChange2 match -&gt; false; deleted entry for other resource -&gt; false.</p>
+        </li>
+      
+        <li>
+          <strong>isFeedbackAnchorOutdated: codeSelection === undefined</strong>
+          <span class="priority">high</span>
+          <p>Range-only check branch is unverified.</p>
+          <p><strong>Suggested Test:</strong> Valid range, codeSelection undefined -&gt; false; after the model is rewritten so the range is invalid -&gt; true.</p>
+        </li>
+      
+        <li>
+          <strong>isFeedbackAnchorOutdated: range validation clause</strong>
+          <span class="priority">high</span>
+          <p>Out-of-bounds anchors after a file shrinks are not exercised by the PR test.</p>
+          <p><strong>Suggested Test:</strong> Three-line model with range (10,1,10,5) -&gt; true.</p>
+        </li>
+      
+        <li>
+          <strong>isFeedbackAnchorOutdated: CRLF normalization</strong>
+          <span class="priority">high</span>
+          <p>Without normalization CRLF files would be flagged outdated on every render.</p>
+          <p><strong>Suggested Test:</strong> Model &#39;a\r\nb&#39; with codeSelection &#39;a\nb&#39; -&gt; false; &#39;a\r\nc&#39; -&gt; true.</p>
+        </li>
+      
+        <li>
+          <strong>isFeedbackAnchorOutdated: empty range</strong>
+          <span class="priority">low</span>
+          <p>Zero-length anchors for insertion comments.</p>
+          <p><strong>Suggested Test:</strong> Range(2,1,2,1) with codeSelection &#39;&#39; on unchanged line -&gt; false.</p>
+        </li>
+      </ul>
+
+          <h3>Refactoring Suggestions (2)</h3>
+          <p>Two suggestions: a shared attachable-feedback helper (main deduplication win) and a named line-ending normalizer.</p>
+          <ul>
+        <li class="refactoring">
+          <strong>extract-function — medium impact</strong>
+          <p>The Accepted and not-on-deleted-file pattern appears in several files. Add one helper and import it everywhere.</p>
+          <p><strong>Location:</strong> new export near isFeedbackOnDeletedFile</p>
+          <p><strong>Before:</strong></p>
+          <pre>feedback.filter(item =&gt; item.state === AgentFeedbackState.Accepted &amp;&amp; !isFeedbackOnDeletedFile(item.resourceUri, changes))</pre>
+          <p><strong>After:</strong></p>
+          <pre>export function filterAttachableFeedback&lt;T extends { state: AgentFeedbackState; resourceUri: URI }&gt;(feedback: readonly T[], changes: readonly ISessionFileChange[]): T[] { return feedback.filter(item =&gt; item.state === AgentFeedbackState.Accepted &amp;&amp; !isFeedbackOnDeletedFile(item.resourceUri, changes)); }</pre>
+          <p><strong>Benefits:</strong> Single rule for what can be attached or submitted.</p>
+        </li>
+      
+        <li class="refactoring">
+          <strong>extract-function — low impact</strong>
+          <p>Name the CRLF normalizer instead of repeating the regex on both operands.</p>
+          <p><strong>Location:</strong> isFeedbackAnchorOutdated</p>
+          <p><strong>Before:</strong></p>
+          <pre>model.getValueInRange(range).replace(/\r\n/g, &#39;\n&#39;) !== codeSelection.replace(/\r\n/g, &#39;\n&#39;)</pre>
+          <p><strong>After:</strong></p>
+          <pre>const normalize = (text: string) =&gt; text.replace(/\r\n/g, &#39;\n&#39;); normalize(model.getValueInRange(range)) !== normalize(codeSelection)</pre>
+          <p><strong>Benefits:</strong> Clearer intent and no repeated regex.</p>
+        </li>
+      </ul>
+        </section>
+      
+        <section class="file-section">
+          <h2>📄 src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorWidget.ts</h2>
+
+          <div class="file-metrics">
+            <p><strong>Quality Score:</strong>
+              85/100</p>
+            <p><strong>Coverage Estimate:</strong>
+              15%</p>
+          </div>
+
+          <h3>Code Quality Issues (1)</h3>
+          <p>The Outdated label, highlight suppression and reveal suppression are consistent. The only concern is the silent no-op on reveal.</p>
+          <ul>
+        <li class="issue">
+          <strong>Line 1199 — low</strong>
+          <p>_revealComment returns silently for outdated comments, so the user clicking an outdated comment gets no navigation and no explanation.</p>
+          <p><strong>Suggestion:</strong> Show a short notification or indicate that the comment is outdated.</p>
+        </li>
+      </ul>
+
+          <h3>Test Coverage</h3>
+          <p><strong>Tests available:</strong>
+            No</p>
+          <p>No PR test covers this file. The Outdated label, highlight suppression and reveal suppression are all new and untested.</p>
+
+          <h4>Test Files</h4>
+          <ul><li>No test files identified.</li></ul>
+
+          <h4>Untested Paths (3)</h4>
+          <ul>
+        <li>
+          <strong>render: comment.isOutdated shows &#39;Outdated&#39; label</strong>
+          <span class="priority">high</span>
+          <p>User-visible stale-feedback label; untested.</p>
+          <p><strong>Suggested Test:</strong> Render with isOutdated true; assert line info text is &#39;Outdated&#39;; non-outdated still shows line info.</p>
+        </li>
+      
+        <li>
+          <strong>_highlightRange: early return when isOutdated</strong>
+          <span class="priority">high</span>
+          <p>Stale ranges must not be highlighted and existing decorations must be cleared.</p>
+          <p><strong>Suggested Test:</strong> Set a decoration, call _highlightRange with isOutdated true; assert decoration cleared and none added.</p>
+        </li>
+      
+        <li>
+          <strong>_revealComment: early return when isOutdated</strong>
+          <span class="priority">medium</span>
+          <p>Revealing a stale range is wrong; guard untested.</p>
+          <p><strong>Suggested Test:</strong> Call _revealComment with isOutdated true; assert revealRange not called.</p>
+        </li>
+      </ul>
+
+          <h3>Refactoring Suggestions (1)</h3>
+          <p>One low-impact named predicate for navigability.</p>
+          <ul>
+        <li class="refactoring">
+          <strong>extract-function — low impact</strong>
+          <p>Name the navigability rule so both guards share one definition.</p>
+          <p><strong>Location:</strong> isOutdated guards in _highlightRange and _revealComment</p>
+          <p><strong>Before:</strong></p>
+          <pre>if (feedback.isOutdated) { this._rangeHighlightDecoration.clear(); return; } // and in _revealComment: if (comment.isOutdated) { return; }</pre>
+          <p><strong>After:</strong></p>
+          <pre>const isNavigable = (c: ISessionEditorComment) =&gt; !c.isOutdated; // _highlightRange: if (!isNavigable(feedback)) { clear(); return; } // _revealComment: if (!isNavigable(comment)) { return; }</pre>
+          <p><strong>Benefits:</strong> One named rule. The Outdated label remains a separate presentation concern.</p>
+        </li>
+      </ul>
+        </section>
+      
+        <section class="file-section">
+          <h2>📄 src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackEditorWidgetContribution.ts</h2>
+
+          <div class="file-metrics">
+            <p><strong>Quality Score:</strong>
+              65/100</p>
+            <p><strong>Coverage Estimate:</strong>
+              15%</p>
+          </div>
+
+          <h3>Code Quality Issues (4)</h3>
+          <p>Outdated computation is sound, but the keystroke-triggered full rebuild is the main cost. There is duplicated deleted-file logic and a signature change to verify at all call sites.</p>
+          <ul>
+        <li class="issue">
+          <strong>Line 70 — medium</strong>
+          <p>Event.filter(onDidChangeModelContent, () =&gt; this._widgets.length &gt; 0) makes the rebuild autorun run on every keystroke while widgets exist, and each run calls _resolveSession and a full _rebuildWidgets.</p>
+          <p><strong>Suggestion:</strong> Debounce the content-change trigger, or only refresh outdated flags for comments whose ranges intersect the edit.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 110 — low</strong>
+          <p>_rebuildWidgets now requires prReviewState and changes and the default for prReviewState was removed. Every call site must pass both arguments.</p>
+          <p><strong>Suggestion:</strong> Verify all call sites pass both arguments.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 131 — low</strong>
+          <p>The deleted-file check here (_changeMatchesFsPath plus isIChatSessionFileChange2) duplicates isFeedbackOnDeletedFile using a different matching function, so the two can disagree.</p>
+          <p><strong>Suggestion:</strong> Use one matching path, ideally isFeedbackOnDeletedFile with model.uri.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 161 — low</strong>
+          <p>widget.layout uses Math.min(startLine, lineCount), silently clamping a stale location instead of surfacing that the comment is out of date.</p>
+          <p><strong>Suggestion:</strong> Keep as a defensive guard and add a comment explaining why clamping is correct.</p>
+        </li>
+      </ul>
+
+          <h3>Test Coverage</h3>
+          <p><strong>Tests available:</strong>
+            No</p>
+          <p>No PR test covers this file. Outdated marking, navigation skip and layout clamp are new and untested.</p>
+
+          <h4>Test Files</h4>
+          <ul><li>No test files identified.</li></ul>
+
+          <h4>Untested Paths (6)</h4>
+          <ul>
+        <li>
+          <strong>_rebuildWidgets: deleted-file detection and isOutdated mapping</strong>
+          <span class="priority">critical</span>
+          <p>Where feedback is marked outdated for deleted or moved files; affects all downstream display.</p>
+          <p><strong>Suggested Test:</strong> Comment on a file whose change has no modifiedUri -&gt; mapped comment isOutdated true; valid range and matching selection -&gt; not outdated.</p>
+        </li>
+      
+        <li>
+          <strong>_rebuildWidgets: isFeedbackAnchorOutdated path for live files</strong>
+          <span class="priority">high</span>
+          <p>Integration of the utility into rebuild is untested.</p>
+          <p><strong>Suggested Test:</strong> Rewrite the commented line, trigger rebuild, assert isOutdated true.</p>
+        </li>
+      
+        <li>
+          <strong>widget.layout(Math.min(startLine, model.getLineCount()))</strong>
+          <span class="priority">high</span>
+          <p>After the file shrinks the stored line can exceed the line count.</p>
+          <p><strong>Suggested Test:</strong> 5-line model, comment at line 20; no throw and layout line equals 5.</p>
+        </li>
+      
+        <li>
+          <strong>_handleNavigation: early return for deleted file or outdated anchor</strong>
+          <span class="priority">high</span>
+          <p>Navigation must skip stale feedback.</p>
+          <p><strong>Suggested Test:</strong> Deleted-file item and stale range each: no reveal; live matching item: navigation proceeds.</p>
+        </li>
+      
+        <li>
+          <strong>event filter on onDidChangeModelContent when widgets exist</strong>
+          <span class="priority">medium</span>
+          <p>Filter should suppress rebuilds with no widgets.</p>
+          <p><strong>Suggested Test:</strong> Zero widgets: content change triggers no rebuild; with widgets: rebuild runs.</p>
+        </li>
+      
+        <li>
+          <strong>model change detection: model !== previousModel -&gt; _handleNavigation()</strong>
+          <span class="priority">medium</span>
+          <p>New model-switch navigation logic is untested.</p>
+          <p><strong>Suggested Test:</strong> Switch to another model: _handleNavigation runs once; same model: does not run.</p>
+        </li>
+      </ul>
+
+          <h3>Refactoring Suggestions (4)</h3>
+          <p>Most refactoring opportunities in the PR: a named deleted-change predicate, a shared outdated-in-model helper, an observable model instead of previousModel, and a named filter predicate.</p>
+          <ul>
+        <li class="refactoring">
+          <strong>extract-function — medium impact</strong>
+          <p>Extract a named deleted-change predicate shared with the utils file.</p>
+          <p><strong>Location:</strong> three checks of isIChatSessionFileChange2(x) &amp;&amp; !x.modifiedUri</p>
+          <p><strong>Before:</strong></p>
+          <pre>const deleted = isIChatSessionFileChange2(fileChange) &amp;&amp; !fileChange.modifiedUri;</pre>
+          <p><strong>After:</strong></p>
+          <pre>const isDeletedChange = (change: ISessionFileChange | undefined) =&gt; isIChatSessionFileChange2(change) &amp;&amp; !change.modifiedUri;</pre>
+          <p><strong>Benefits:</strong> One definition of deleted.</p>
+        </li>
+      
+        <li class="refactoring">
+          <strong>extract-function — medium impact</strong>
+          <p>Both evaluate whether feedback is outdated for a model. Extract one helper so they cannot diverge.</p>
+          <p><strong>Location:</strong> reveal guard and comment-mapping block</p>
+          <p><strong>Before:</strong></p>
+          <pre>if ((isIChatSessionFileChange2(fileChange) &amp;&amp; !fileChange.modifiedUri) || isFeedbackAnchorOutdated(model, activeFeedback.range, activeFeedback.codeSelection)) { return; }</pre>
+          <p><strong>After:</strong></p>
+          <pre>if (isFeedbackOutdatedInModel(model, activeFeedback, fileChange)) { return; }</pre>
+          <p><strong>Benefits:</strong> Mapping and reveal guard stay consistent.</p>
+        </li>
+      
+        <li class="refactoring">
+          <strong>pattern-improvement — medium impact</strong>
+          <p>Manual previous-model tracking is ad hoc. Exposing the editor model as an observable would make the model change a reactive dependency. Confirm fit with the surrounding file, which is not fully visible.</p>
+          <p><strong>Location:</strong> let previousModel = this._editor.getModel() inside autorun</p>
+          <p><strong>Before:</strong></p>
+          <pre>let previousModel = this._editor.getModel(); autorun(reader =&gt; { ... if (model !== previousModel) { previousModel = model; this._handleNavigation(); } })</pre>
+          <p><strong>After:</strong></p>
+          <pre>Derive the model from an observable (for example observableFromEvent over onDidChangeModel) and react to it in the autorun.</pre>
+          <p><strong>Benefits:</strong> Consistent reactive style with the rest of the change.</p>
+        </li>
+      
+        <li class="refactoring">
+          <strong>rename — low impact</strong>
+          <p>Name the predicate so the subtle trigger is explicit.</p>
+          <p><strong>Location:</strong> Event.filter(this._editor.onDidChangeModelContent, () =&gt; this._widgets.length &gt; 0)</p>
+          <p><strong>Before:</strong></p>
+          <pre>Event.filter(this._editor.onDidChangeModelContent, () =&gt; this._widgets.length &gt; 0)</pre>
+          <p><strong>After:</strong></p>
+          <pre>const hasActiveWidgets = () =&gt; this._widgets.length &gt; 0; Event.filter(this._editor.onDidChangeModelContent, hasActiveWidgets)</pre>
+          <p><strong>Benefits:</strong> Intent is clear to future readers.</p>
+        </li>
+      </ul>
+        </section>
+      
+        <section class="file-section">
+          <h2>📄 src/vs/workbench/contrib/sessions/browser/agentFeedback/agentFeedbackService.ts</h2>
+
+          <div class="file-metrics">
+            <p><strong>Quality Score:</strong>
+              74/100</p>
+            <p><strong>Coverage Estimate:</strong>
+              55%</p>
+          </div>
+
+          <h3>Code Quality Issues (4)</h3>
+          <p>Deleted-file skip is implemented consistently on both submit paths. Main concerns: silent false return, behaviour change for undefined feedbackIds, and duplicated filtering. Background-path and fallback behaviour is untested.</p>
+          <ul>
+        <li class="issue">
+          <strong>Line 752 — medium</strong>
+          <p>Background submit now marks only the accepted non-deleted item ids instead of options.feedbackIds. Deleted-file items stay Accepted. This is the intended behaviour but is a change, and the undefined feedbackIds case is not covered by tests.</p>
+          <p><strong>Suggestion:</strong> Add a test covering undefined feedbackIds with mixed deleted and live items.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 797 — medium</strong>
+          <p>When every selected item is on a deleted file, the agent-host submit returns false with no user-visible feedback, which can look like a silent no-op.</p>
+          <p><strong>Suggestion:</strong> Return a reason or notify the user when all selected feedback is skipped, and confirm callers handle false.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 814 — low</strong>
+          <p>The accepted-items filter is duplicated between _submitAgentHostFeedback and the background submit path with slightly different structure, so the two can drift.</p>
+          <p><strong>Suggestion:</strong> Extract a private helper that returns the submittable items for a session and feedbackIds.</p>
+        </li>
+      
+        <li class="issue">
+          <strong>Line 317 — low</strong>
+          <p>getChatChanges uses optional chaining (changes?.read(reader)) that the previous code did not, implying a nullable type. Confirm against the type definition.</p>
+          <p><strong>Suggestion:</strong> Remove the ?. if the type is non-optional.</p>
+        </li>
+      </ul>
+
+          <h3>Test Coverage</h3>
+          <p><strong>Tests available:</strong>
+            Yes</p>
+          <p>PR tests cover the agent-host deleted-file exclusion and empty-request guard. Background submit, reader-aware fallbacks and widget-path id plumbing are not covered.</p>
+
+          <h4>Test Files</h4>
+          <ul>
+        <li>src/vs/workbench/contrib/sessions/test/browser/agentFeedback/agentFeedbackService.test.ts</li>
+      </ul>
+
+          <h4>Untested Paths (5)</h4>
+          <ul>
+        <li>
+          <strong>background submit path: deleted-file filter using getChatChanges</strong>
+          <span class="priority">high</span>
+          <p>The PR tests cover only the agent-host submit path.</p>
+          <p><strong>Suggested Test:</strong> Background submit with one deleted-file accepted item and one live item; only the live item is in the payload.</p>
+        </li>
+      
+        <li>
+          <strong>background submit path: all accepted items on deleted files</strong>
+          <span class="priority">high</span>
+          <p>Equivalent empty-request guard is needed in the background path.</p>
+          <p><strong>Suggested Test:</strong> Every accepted item on a deleted file; assert no request is sent.</p>
+        </li>
+      
+        <li>
+          <strong>getChatChanges(sessionResource, reader?) fallback chain and ?? [] default</strong>
+          <span class="priority">high</span>
+          <p>Only the focused-host path is exercised; the _resolveSession fallback and empty default are not.</p>
+          <p><strong>Suggested Test:</strong> Focused host with changes -&gt; returns them; no focused host, session resolves -&gt; mainChat changes; nothing resolves -&gt; [].</p>
+        </li>
+      
+        <li>
+          <strong>widget submit path: options { ...options, feedbackIds: submittedIds }</strong>
+          <span class="priority">medium</span>
+          <p>Id plumbing on the widget path is not asserted.</p>
+          <p><strong>Suggested Test:</strong> Submit via widget with two items; assert request options and markFeedbackSubmitted both receive both ids.</p>
+        </li>
+      
+        <li>
+          <strong>agent-host guard: accepted.length &amp;&amp; !acceptedItems.length -&gt; return false</strong>
+          <span class="priority">high</span>
+          <p>Covered by the PR&#39;s empty-request test; return value should be asserted directly.</p>
+          <p><strong>Suggested Test:</strong> Assert the return value is false and no request is sent.</p>
+        </li>
+      </ul>
+
+          <h3>Refactoring Suggestions (4)</h3>
+          <p>Shared submittable-feedback helper for both submit paths, clearer intermediate names, and an optional reader on getFeedback for consistent reactivity.</p>
+          <ul>
+        <li class="refactoring">
+          <strong>extract-function — medium impact</strong>
+          <p>Both paths repeat the feedbackIds and accepted filtering. Extract a private _getSubmittableFeedback(sessionResource, feedbackIds?).</p>
+          <p><strong>Location:</strong> _submitAgentHostFeedback and background submit path</p>
+          <p><strong>Before:</strong></p>
+          <pre>const acceptedItems = this.getFeedback(sessionResource).filter(item =&gt; item.state === AgentFeedbackState.Accepted &amp;&amp; (!feedbackIds || feedbackIds.has(item.id)) &amp;&amp; !isFeedbackOnDeletedFile(...));</pre>
+          <p><strong>After:</strong></p>
+          <pre>const acceptedItems = this._getSubmittableFeedback(sessionResource, feedbackIds);</pre>
+          <p><strong>Benefits:</strong> One place decides what is submitted; the two paths cannot diverge.</p>
+        </li>
+      
+        <li class="refactoring">
+          <strong>simplify — medium impact</strong>
+          <p>The two-step filter can become one call once the shared helper exists; the early return should stay.</p>
+          <p><strong>Location:</strong> accepted and acceptedItems intermediate variables in agent-host submit</p>
+          <p><strong>Before:</strong></p>
+          <pre>const accepted = ...; const acceptedItems = accepted.filter(item =&gt; !isFeedbackOnDeletedFile(item.resourceUri, changes)); if (accepted.length &amp;&amp; !acceptedItems.length) { return false; }</pre>
+          <p><strong>After:</strong></p>
+          <pre>const acceptedItems = this._getSubmittableFeedback(sessionResource, feedbackIds); if (!acceptedItems.length) { return false; }</pre>
+          <p><strong>Benefits:</strong> Fewer intermediate variables. Note: the early return must still distinguish &#39;nothing accepted&#39; from &#39;only deleted-file items&#39;, so confirm the condition before applying.</p>
+        </li>
+      
+        <li class="refactoring">
+          <strong>rename — low impact</strong>
+          <p>Use names that describe the stage: acceptedFeedback before the deleted-file filter and submittableItems after it.</p>
+          <p><strong>Location:</strong> accepted, acceptedItems, submittedIds</p>
+          <p><strong>Before:</strong></p>
+          <pre>const accepted = ...; const acceptedItems = accepted.filter(...);</pre>
+          <p><strong>After:</strong></p>
+          <pre>const acceptedFeedback = ...; const submittableItems = acceptedFeedback.filter(...);</pre>
+          <p><strong>Benefits:</strong> Obvious which items have been filtered.</p>
+        </li>
+      
+        <li class="refactoring">
+          <strong>pattern-improvement — medium impact</strong>
+          <p>getChatChanges is reader-aware but getFeedback is not, so reactive consumers track changes but not feedback state. Add an optional reader to getFeedback or document why it is read untracked.</p>
+          <p><strong>Location:</strong> getFeedback(sessionResource), which takes no reader</p>
+          <p><strong>Before:</strong></p>
+          <pre>getFeedback(sessionResource)</pre>
+          <p><strong>After:</strong></p>
+          <pre>getFeedback(sessionResource, reader?)</pre>
+          <p><strong>Benefits:</strong> Consistent reactivity and fewer stale attachments.</p>
+        </li>
+      </ul>
+        </section>
+      
+        <section class="file-section">
+          <h2>📄 src/vs/workbench/contrib/sessions/browser/agentFeedback/editorWindowAgentFeedbackService.ts</h2>
+
+          <div class="file-metrics">
+            <p><strong>Quality Score:</strong>
+              88/100</p>
+            <p><strong>Coverage Estimate:</strong>
+              10%</p>
+          </div>
+
+          <h3>Code Quality Issues (1)</h3>
+          <p>Thin forwarding wrapper that correctly passes the reader through. Only the IReader import needs verification.</p>
+          <ul>
+        <li class="issue">
+          <strong>Line 271 — low</strong>
+          <p>The reader is forwarded through this._service.read(reader). The IReader type and the read() call need IReader to be imported in this file. The patch does not show the import change, so this is unverified.</p>
+          <p><strong>Suggestion:</strong> Verify that IReader is imported from base/common/observable.js in this file.</p>
+        </li>
+      </ul>
+
+          <h3>Test Coverage</h3>
+          <p><strong>Tests available:</strong>
+            No</p>
+          <p>No PR test covers this one-line delegation and its reactive reader forwarding.</p>
+
+          <h4>Test Files</h4>
+          <ul><li>No test files identified.</li></ul>
+
+          <h4>Untested Paths (1)</h4>
+          <ul>
+        <li>
+          <strong>getChatChanges(sessionResource, reader?) forwarding and ?? [] default</strong>
+          <span class="priority">medium</span>
+          <p>The change from get() to read(reader) makes this reactive; untested.</p>
+          <p><strong>Suggested Test:</strong> Observable-backed fake service: changing the observable recomputes the result; missing service returns [].</p>
+        </li>
+      </ul>
+
+          <h3>Refactoring Suggestions (0)</h3>
+          <p>Thin delegation; no refactoring needed.</p>
+          <ul><li>No refactoring suggestions.</li></ul>
+        </section>
+      
+        <section class="file-section">
+          <h2>📄 src/vs/workbench/contrib/sessions/browser/agentFeedback/sessionEditorComments.ts</h2>
+
+          <div class="file-metrics">
+            <p><strong>Quality Score:</strong>
+              88/100</p>
+            <p><strong>Coverage Estimate:</strong>
+              15%</p>
+          </div>
+
+          <h3>Code Quality Issues (1)</h3>
+          <p>New optional fields are typed correctly. Main concern is derived state mixed into the data interface.</p>
+          <ul>
+        <li class="issue">
+          <strong>Line 27 — low</strong>
+          <p>isOutdated is derived UI state but is added to the shared data interface ISessionEditorComment alongside stored fields, which invites it being persisted or copied as source data.</p>
+          <p><strong>Suggestion:</strong> Keep isOutdated on a view-model type that wraps ISessionEditorComment.</p>
+        </li>
+      </ul>
+
+          <h3>Test Coverage</h3>
+          <p><strong>Tests available:</strong>
+            No</p>
+          <p>No PR test covers this file. codeSelection propagation, which outdated detection depends on, is untested.</p>
+
+          <h4>Test Files</h4>
+          <ul><li>No test files identified.</li></ul>
+
+          <h4>Untested Paths (2)</h4>
+          <ul>
+        <li>
+          <strong>codeSelection propagation: conditional spread</strong>
+          <span class="priority">high</span>
+          <p>codeSelection drives outdated detection; dropping or spuriously adding it changes results.</p>
+          <p><strong>Suggested Test:</strong> Item with codeSelection &#39;x&#39; -&gt; mapped comment has &#39;x&#39;; item without -&gt; no codeSelection key.</p>
+        </li>
+      
+        <li>
+          <strong>isOutdated optional field absent</strong>
+          <span class="priority">low</span>
+          <p>Absence should mean not outdated.</p>
+          <p><strong>Suggested Test:</strong> Comment without isOutdated is treated as live.</p>
+        </li>
+      </ul>
+
+          <h3>Refactoring Suggestions (2)</h3>
+          <p>Two low-impact items: simplify the codeSelection spread and separate derived isOutdated state.</p>
+          <ul>
+        <li class="refactoring">
+          <strong>simplify — low impact</strong>
+          <p>Replace the conditional spread with a direct assignment, but only after confirming no code relies on the key being absent.</p>
+          <p><strong>Location:</strong> codeSelection conditional spread</p>
+          <p><strong>Before:</strong></p>
+          <pre>...(item.codeSelection !== undefined ? { codeSelection: item.codeSelection } : {}),</pre>
+          <p><strong>After:</strong></p>
+          <pre>codeSelection: item.codeSelection,</pre>
+          <p><strong>Benefits:</strong> Less noise in the mapping.</p>
+        </li>
+      
+        <li class="refactoring">
+          <strong>pattern-improvement — low impact</strong>
+          <p>isOutdated is derived state. Move it to a presentation type or document it as derived.</p>
+          <p><strong>Location:</strong> isOutdated on ISessionEditorComment</p>
+          <p><strong>Before:</strong></p>
+          <pre>readonly isOutdated?: boolean;</pre>
+          <p><strong>After:</strong></p>
+          <pre>A view-model type such as ISessionEditorCommentView extends ISessionEditorComment { readonly isOutdated?: boolean }</pre>
+          <p><strong>Benefits:</strong> Clear separation between stored feedback and computed display state.</p>
+        </li>
+      </ul>
+        </section>
+      
+  </section>
+
+  <section class="metadata">
+    <h2>Pull Request Information</h2>
+    <p><strong>Owner:</strong> microsoft</p>
+    <p><strong>Repository:</strong> vscode</p>
+    <p><strong>PR Number:</strong> 353381</p>
+
+    <h3>Review Metadata</h3>
+    <p><strong>Analyzed At:</strong> 2026-12-13T13:19:55.682Z</p>
+    <p><strong>Duration:</strong> 205249 ms</p>
+
+    <h3>Agent Versions</h3>
+    <ul><li>codeQualityAnalyzer: 1.0.0</li><li>testCoverageAnalyzer: 1.0.0</li><li>refactoringSuggester: 1.0.0</li></ul>
+  </section>
+
+  <footer>
+    Generated by Multi-Agent Code Review System
+  </footer>
+</body>
+</html>

@@ -48,36 +48,58 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  if (!process.env.GITHUB_TOKEN?.trim()) {
+    console.error(
+      'Error: GITHUB_TOKEN is required. Set it in your environment.'
+    );
+    process.exit(1);
+  }
+
   console.log(`Reviewing ${owner}/${repo}#${prNumber}...`);
 
   try {
     const orchestrator = new CodeReviewOrchestrator({ model });
-    const report = await orchestrator.reviewPullRequest(owner, repo, prNumber);
+    const report = await orchestrator.reviewPullRequest(
+      owner,
+      repo,
+      prNumber
+    );
 
     await mkdir('reports', { recursive: true });
 
     const reportGenerator = new ReportGenerator();
 
+    const safeOwner = owner.replace(/[^a-zA-Z0-9_-]/g, '-');
+    const safeRepo = repo.replace(/[^a-zA-Z0-9_-]/g, '-');
+    const filePrefix = `${safeOwner}-${safeRepo}-pr-${prNumber}`;
+
+    const markdownPath = `reports/${filePrefix}.md`;
+    const htmlPath = `reports/${filePrefix}.html`;
+    const jsonPath = `reports/${filePrefix}.json`;
+
     await writeFile(
-      'reports/report.md',
+      markdownPath,
       reportGenerator.generateMarkdownReport(report),
       'utf8'
     );
 
     await writeFile(
-      'reports/report.html',
+      htmlPath,
       reportGenerator.generateHTMLReport(report),
       'utf8'
     );
 
     await writeFile(
-      'reports/report.json',
+      jsonPath,
       reportGenerator.generateJSONReport(report),
       'utf8'
     );
 
     console.log('Code review completed.');
-    console.log('Reports written to reports/');
+    console.log('Reports generated:');
+    console.log(`- ${markdownPath}`);
+    console.log(`- ${htmlPath}`);
+    console.log(`- ${jsonPath}`);
   } catch (error) {
     console.error(
       'Error:',
