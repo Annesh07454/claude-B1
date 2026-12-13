@@ -1,5 +1,9 @@
+
 import { query } from '@anthropic-ai/claude-agent-sdk';
-import type { AgentDefinition } from '@anthropic-ai/claude-agent-sdk';
+import type {
+  AgentDefinition,
+  SDKSystemMessage
+} from '@anthropic-ai/claude-agent-sdk';
 
 import {
   codeQualityAnalyzer,
@@ -15,18 +19,11 @@ import {
 } from './types/report-types.js';
 import type { ReviewReport } from './types/report-types.js';
 
-/**
- * Orchestrator configuration options
- */
 export interface OrchestratorOptions {
   model?: string;
   maxTurns?: number;
 }
 
-/**
- * Main Code Review Orchestrator
- * Coordinates subagents to analyze pull requests and generate comprehensive reports
- */
 export class CodeReviewOrchestrator {
   private readonly options: OrchestratorOptions;
 
@@ -34,9 +31,6 @@ export class CodeReviewOrchestrator {
     this.options = options;
   }
 
-  /**
-   * Review a pull request using parallel subagent analysis
-   */
   async reviewPullRequest(
     owner: string,
     repo: string,
@@ -50,15 +44,40 @@ export class CodeReviewOrchestrator {
       refactoringSuggester
     };
 
-    const prompt = buildOrchestratorPrompt(owner, repo, prNumber);
+    const allowedTools = [
+      'Task',
+      ...Object.keys(mcpServersConfig).map(
+        serverName => `mcp__${serverName}__*`
+      )
+    ];
 
     const response = query({
-      prompt,
+      prompt: buildOrchestratorPrompt(owner, repo, prNumber),
       options: {
         model: this.options.model || process.env.ANTHROPIC_MODEL,
         maxTurns: this.options.maxTurns || 30,
+        settingSources: ['project'],
         agents,
         mcpServers: mcpServersConfig,
+        allowedTools,
+
+        canUseTool: async (toolName, input) => {
+          if (
+            toolName.startsWith('mcp__github__') ||
+            toolName.startsWith('mcp__eslint__')
+          ) {
+            return {
+              behavior: 'allow',
+              updatedInput: input
+            };
+          }
+
+          return {
+            behavior: 'deny',
+            message: `Tool not permitted: ${toolName}`
+          };
+        },
+
         outputFormat: {
           type: 'json_schema',
           schema: ReviewReportJSONSchema
@@ -67,23 +86,43 @@ export class CodeReviewOrchestrator {
     });
 
     for await (const message of response) {
+      if (message.type === 'system' && message.subtype === 'init') {
+        const initMessage: SDKSystemMessage = message;
+
+        console.log('Available tools:', initMessage.tools);
+        console.log('Connected MCP servers:', initMessage.mcp_servers);
+        console.log('Registered agents:', initMessage.agents);
+        console.log('Loaded skills:', initMessage.skills);
+
+        continue;
+      }
+
       if (message.type !== 'result') {
         continue;
       }
 
+      console.log(
+        'RESULT MESSAGE:',
+        JSON.stringify(message, null, 2)
+      );
+
       if (message.subtype !== 'success') {
         const errors = 'errors' in message ? message.errors : [];
+
         throw new Error(
           `Code review failed: ${errors.join('; ') || message.subtype}`
         );
       }
 
       if (message.structured_output === undefined) {
-  console.error('DEBUG RESULT:', JSON.stringify(message, null, 2));
-  throw new Error('Code review returned no structured output');
-}
+        throw new Error(
+          `Code review returned no structured output. Model response: ${message.result}`
+        );
+      }
 
-      const result = ReviewReportSchema.parse(message.structured_output);
+      const result = ReviewReportSchema.parse(
+        message.structured_output
+      );
 
       return {
         ...result,
@@ -94,7 +133,8 @@ export class CodeReviewOrchestrator {
         },
         metadata: {
           ...result.metadata,
-          analyzedAt: result.metadata?.analyzedAt || new Date().toISOString(),
+          analyzedAt:
+            result.metadata?.analyzedAt || new Date().toISOString(),
           duration: Date.now() - startTime,
           agentVersions: {
             codeQualityAnalyzer: '1.0.0',
@@ -108,3 +148,4 @@ export class CodeReviewOrchestrator {
     throw new Error('Code review completed without a result');
   }
 }
+

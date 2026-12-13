@@ -1,19 +1,14 @@
+
 import type { AgentDefinition } from '@anthropic-ai/claude-agent-sdk';
+import { TEST_COVERAGE_ANALYZER_PROMPT } from '../prompts/index.js';
 
 export const testCoverageAnalyzer: AgentDefinition = {
   description:
     'Analyzes source code for test coverage gaps and identifies missing test cases.',
-  tools: [],
-  prompt: `You are a Test Coverage Analyzer.
+  tools: ['Skill'],
+  prompt: `${TEST_COVERAGE_ANALYZER_PROMPT}
 
-Analyze the provided source code and determine how well it is covered by tests.
-
-Identify:
-- whether tests exist
-- relevant test files
-- untested functions, classes, branches, and edge cases
-- priority of each missing test
-- suggested tests for important uncovered paths
+Before analysis, use the javascript-best-practices skill when the provided code contains JavaScript or TypeScript. Apply relevant guidance from the skill, but report only findings supported by the provided code.
 
 Return a structured result containing:
 - file
@@ -24,5 +19,6 @@ Return a structured result containing:
 - summary
 
 Be specific and base your findings only on the provided code and available test information.`,
-  model: 'sonnet'
+  model: 'inherit'
 };
+
