@@ -1,0 +1,3 @@
+{"run_id":"claims-2026-12-14T06-05-11-790Z","claimId":"C1","turn":1,"stop_reason":"completed","action":"accept"}
+{"run_id":"claims-2026-12-14T06-05-11-790Z","claimId":"C2","turn":1,"stop_reason":"completed","action":"reject"}
+{"run_id":"claims-2026-12-14T06-05-11-790Z","claimId":"C3","turn":1,"stop_reason":"needs_review","action":"escalate"}

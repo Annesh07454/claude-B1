@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.14, pytest-9.2.0, pluggy-1.7.0 -- /usr/bin/python
+cachedir: .pytest_cache
+rootdir: /voc/work/cd14715-claude-code-classroom/project/starter
+plugins: anyio-4.10.0, langsmith-0.4.27, typeguard-4.3.0, Faker-25.2.0
+collecting ... collected 4 items
+
+tests/python/test_state_store.py::test_add_and_filter_defects PASSED     [ 25%]
+tests/python/test_state_store.py::test_state_survives_reopening_database PASSED [ 50%]
+tests/python/test_state_store.py::test_exports_hot_warm_and_cold_state PASSED [ 75%]
+tests/python/test_state_store.py::test_forked_runs_are_isolated PASSED   [100%]
+
+============================== 4 passed in 0.24s ===============================
